@@ -34,12 +34,22 @@ test.describe('Painel Administrativo (/admin)', () => {
     await expect(sonicCard).toBeVisible();
     await expect(barbieCardInitial).toBeVisible();
 
-    // Pesquisa de livros no /admin
+    // Pesquisa de livros no /admin (sem piscar card já visível, com busca por status e Escape)
     const searchInput = page.locator('#admin-books-search');
     await searchInput.fill('Barbie');
     await expect(barbieCardInitial).toBeVisible();
+    await expect(barbieCardInitial).not.toHaveClass(/animate-book-enter/);
     await expect(sonicCard).toBeHidden();
     await expect(page.locator('#admin-books-count')).toContainText('1 de');
+
+    await searchInput.fill('esgotado');
+    await expect(page.locator('[data-admin-book-card]:not(.hidden)')).toHaveCount(1);
+    await expect(page.locator('[data-admin-book-card]:not(.hidden)')).toContainText('Princesas');
+
+    await searchInput.press('Escape');
+    await expect(searchInput).toHaveValue('');
+    await expect(sonicCard).toBeVisible();
+    await expect(barbieCardInitial).toBeVisible();
 
     await searchInput.fill('XYZLivroInexistente');
     await expect(page.locator('#admin-books-search-empty')).toBeVisible();

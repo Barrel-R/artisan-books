@@ -22,6 +22,7 @@ const searchText = normalize(
     book.title,
     book.shortDescription,
     book.ageRange,
+    book.pageCount > 0 ? `${book.pageCount} paginas` : '',
     ...book.categories.map((cat) => cat.name),
   ].join(' ')
 );

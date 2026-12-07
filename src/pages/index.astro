@@ -372,21 +372,32 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
       searchInput.value = urlParams.get('q') || '';
     }
 
-    let searchTimeout: number | undefined;
+    let urlTimeout: number | undefined;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const activeFlipAnimations = new WeakMap<HTMLElement, Animation>();
 
-    const syncUrl = (rawQuery: string) => {
-      const nextUrl = new URL(window.location.href);
-      if (activeCategory !== 'all') {
-        nextUrl.searchParams.set('categoria', activeCategory);
+    const syncUrl = (rawQuery: string, immediate = false) => {
+      window.clearTimeout(urlTimeout);
+      const update = () => {
+        const nextUrl = new URL(window.location.href);
+        if (activeCategory !== 'all') {
+          nextUrl.searchParams.set('categoria', activeCategory);
+        } else {
+          nextUrl.searchParams.delete('categoria');
+        }
+        if (rawQuery) {
+          nextUrl.searchParams.set('q', rawQuery);
+        } else {
+          nextUrl.searchParams.delete('q');
+        }
+        window.history.replaceState({}, '', `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+      };
+
+      if (immediate) {
+        update();
       } else {
-        nextUrl.searchParams.delete('categoria');
+        urlTimeout = window.setTimeout(update, 200);
       }
-      if (rawQuery) {
-        nextUrl.searchParams.set('q', rawQuery);
-      } else {
-        nextUrl.searchParams.delete('q');
-      }
-      window.history.replaceState({}, '', `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
     };
 
     const updateFilterButtonsUI = () => {
@@ -409,13 +420,17 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
       clearBtn?.classList.toggle('flex', hasText);
     };
 
-    const applyFilters = (animate = true) => {
+    const applyFilters = (animate = true, immediateUrl = true) => {
       const rawQuery = searchInput?.value.trim() || '';
       const query = normalizeQuery(rawQuery);
+      const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
       syncClearButton();
-      syncUrl(rawQuery);
+      syncUrl(rawQuery, immediateUrl);
 
-      let visibleIndex = 0;
+      const firstRects = new Map<HTMLElement, DOMRect>();
+      const nextVisible = new Map<HTMLElement, boolean>();
+      let visibleCount = 0;
+      let visibilityChanged = false;
 
       cards.forEach((card) => {
         const categories = (card.dataset.categories || '').split(',').filter(Boolean);
@@ -427,44 +442,104 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
           (activeCategory === 'featured' && isFeatured) ||
           categories.includes(activeCategory);
 
-        const matchesSearch = !query || searchText.includes(query);
+        const matchesSearch = tokens.length === 0 || tokens.every((token) => searchText.includes(token));
         const isVisible = matchesCategory && matchesSearch;
+        const wasVisible = !card.classList.contains('hidden');
 
-        card.classList.toggle('hidden', !isVisible);
-        card.classList.remove('animate-book-enter');
-        card.style.animationDelay = '';
-
-        if (isVisible) {
-          if (animate) {
-            void card.offsetWidth;
-            card.style.animationDelay = `${Math.min(visibleIndex * 35, 280)}ms`;
-            card.classList.add('animate-book-enter');
-          }
-          visibleIndex += 1;
+        if (wasVisible !== isVisible) {
+          visibilityChanged = true;
         }
+        if (wasVisible && isVisible && animate && !prefersReducedMotion) {
+          firstRects.set(card, card.getBoundingClientRect());
+        }
+
+        nextVisible.set(card, isVisible);
+        if (isVisible) visibleCount += 1;
       });
+
+      if (visibilityChanged) {
+        let enteringIndex = 0;
+        const stayingCards: HTMLElement[] = [];
+
+        cards.forEach((card) => {
+          const wasVisible = !card.classList.contains('hidden');
+          const isVisible = nextVisible.get(card) ?? false;
+
+          if (wasVisible === isVisible) {
+            if (isVisible && firstRects.has(card)) {
+              stayingCards.push(card);
+            }
+            return;
+          }
+
+          activeFlipAnimations.get(card)?.cancel();
+          card.classList.toggle('hidden', !isVisible);
+
+          if (!isVisible) {
+            card.classList.remove('animate-book-enter');
+            card.style.animationDelay = '';
+            return;
+          }
+
+          if (animate && !prefersReducedMotion) {
+            card.classList.remove('animate-book-enter');
+            card.style.animationDelay = `${Math.min(enteringIndex * 20, 100)}ms`;
+            card.classList.add('animate-book-enter');
+            card.addEventListener(
+              'animationend',
+              () => {
+                card.classList.remove('animate-book-enter');
+                card.style.animationDelay = '';
+              },
+              { once: true }
+            );
+            enteringIndex += 1;
+          }
+        });
+
+        if (animate && !prefersReducedMotion && stayingCards.length > 0) {
+          stayingCards.forEach((card) => {
+            const first = firstRects.get(card);
+            if (!first) return;
+            const last = card.getBoundingClientRect();
+            const dx = first.left - last.left;
+            const dy = first.top - last.top;
+            if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+              activeFlipAnimations.get(card)?.cancel();
+              const anim = card.animate(
+                [
+                  { transform: `translate3d(${dx}px, ${dy}px, 0)` },
+                  { transform: 'translate3d(0, 0, 0)' },
+                ],
+                { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+              );
+              activeFlipAnimations.set(card, anim);
+            }
+          });
+        }
+      }
 
       if (resultsStatus) {
         const catLabel = getActiveCategoryLabel();
-        if (visibleIndex === 0) {
+        if (visibleCount === 0) {
           resultsStatus.textContent = 'Nenhum livro encontrado com os filtros atuais';
         } else if (activeCategory === 'all' && !query) {
           resultsStatus.textContent =
-            visibleIndex === 1
+            visibleCount === 1
               ? 'Mostrando 1 livro no catálogo'
-              : `Mostrando ${visibleIndex} livros no catálogo`;
+              : `Mostrando ${visibleCount} livros no catálogo`;
         } else {
           const suffix = activeCategory !== 'all' && catLabel ? ` em ${catLabel}` : '';
           resultsStatus.textContent =
-            visibleIndex === 1
+            visibleCount === 1
               ? `1 livro encontrado${suffix}`
-              : `${visibleIndex} de ${cards.length} livros encontrados${suffix}`;
+              : `${visibleCount} de ${cards.length} livros encontrados${suffix}`;
         }
       }
 
       if (emptyState) {
-        emptyState.classList.toggle('hidden', visibleIndex > 0);
-        if (visibleIndex === 0 && emptyMsg) {
+        emptyState.classList.toggle('hidden', visibleCount > 0);
+        if (visibleCount === 0 && emptyMsg) {
           const catLabel = getActiveCategoryLabel();
           if (rawQuery && activeCategory !== 'all' && catLabel) {
             emptyMsg.textContent = `Nenhum livro encontrado para "${rawQuery}" na categoria "${catLabel}".`;
@@ -506,11 +581,15 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
     });
 
     searchInput?.addEventListener('input', () => {
-      syncClearButton();
-      window.clearTimeout(searchTimeout);
-      searchTimeout = window.setTimeout(() => {
+      applyFilters(true, false);
+    });
+
+    searchInput?.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && searchInput.value.trim()) {
+        event.preventDefault();
+        searchInput.value = '';
         applyFilters(true);
-      }, 140);
+      }
     });
 
     clearBtn?.addEventListener('click', () => {

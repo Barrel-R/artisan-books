@@ -81,17 +81,17 @@ const books = isSupabaseConfigured ? await getBooks() : [];
               id="admin-books-search"
               type="text"
               autocomplete="off"
-              placeholder="Pesquisar livro por título, categoria ou faixa etária..."
-              aria-label="Pesquisar livro por título, categoria ou faixa etária"
+              placeholder="Pesquisar por título, categoria, páginas ou status..."
+              aria-label="Pesquisar livro por título, categoria, páginas ou status"
               class="w-full rounded-full border border-stitch bg-white py-2.5 pr-10 pl-11 text-sm text-cocoa shadow-2xs outline-none transition-colors placeholder:text-cocoa-muted/70 focus:border-coral"
             />
             <button
               id="admin-books-search-clear"
               type="button"
               aria-label="Limpar pesquisa"
-              class="hidden absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer rounded-full p-1 text-cocoa-muted transition-colors hover:bg-cream hover:text-cocoa"
+              class="hidden absolute top-1/2 right-1.5 h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-cocoa-muted transition-colors hover:bg-cream hover:text-cocoa"
             >
-              <X class="h-4 w-4" />
+              <X class="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
 
@@ -123,19 +123,24 @@ const books = isSupabaseConfigured ? await getBooks() : [];
         <div id="admin-books-grid" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {books.map((book) => {
             const effectiveAvailable = book.isAvailable && book.stockQuantity > 0;
-            const searchText = normalizeSearch(
+            const baseSearchText = normalizeSearch(
               [
                 book.title,
                 book.shortDescription,
                 book.ageRange,
+                book.pageCount > 0 ? `${book.pageCount} paginas` : '',
+                formatPrice(book.price),
                 ...book.categories.map((c) => c.name),
               ].join(' ')
             );
+            const statusKeywords = effectiveAvailable ? 'disponivel ativo' : 'indisponivel esgotado pausado';
+            const searchText = `${baseSearchText} ${statusKeywords}`.trim();
             return (
               <article
                 data-admin-book-card={book.id}
                 data-available={String(book.isAvailable)}
                 data-stock={String(book.stockQuantity)}
+                data-base-search={baseSearchText}
                 data-search-text={searchText}
                 class="group flex flex-col overflow-hidden rounded-3xl border border-stitch/70 bg-white shadow-xs transition-all hover:-translate-y-0.5 hover:border-coral/60 hover:shadow-md"
               >
@@ -295,6 +300,10 @@ const books = isSupabaseConfigured ? await getBooks() : [];
 
     if (text) text.textContent = effective ? 'Disponível' : 'Indisponível';
 
+    const baseSearch = card.dataset.baseSearch || '';
+    const statusKeywords = effective ? 'disponivel ativo' : 'indisponivel esgotado pausado';
+    card.dataset.searchText = `${baseSearch} ${statusKeywords}`.trim();
+
     if (toggleBtn) {
       toggleBtn.textContent = isAvailable ? 'Pausar' : 'Ativar';
       toggleBtn.classList.toggle('bg-amber-50', isAvailable);
@@ -323,15 +332,19 @@ const books = isSupabaseConfigured ? await getBooks() : [];
     const searchEmpty = document.getElementById('admin-books-search-empty');
     const searchReset = document.getElementById('admin-books-search-reset');
     const countLabel = document.getElementById('admin-books-count');
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const activeFlipAnimations = new WeakMap<HTMLElement, Animation>();
 
-    function applyAdminSearch(animateMatch = false) {
+    function applyAdminSearch(animate = true) {
       if (!grid) return;
       const cards = Array.from(grid.querySelectorAll<HTMLElement>('[data-admin-book-card]'));
       const total = cards.length;
       const query = normalizeSearch(searchInput?.value || '');
-      const hasQuery = query.length > 0;
+      const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+      const hasQuery = tokens.length > 0;
 
       searchClear?.classList.toggle('hidden', !hasQuery);
+      searchClear?.classList.toggle('flex', hasQuery);
 
       if (total === 0) {
         searchWrap?.classList.add('hidden');
@@ -341,24 +354,92 @@ const books = isSupabaseConfigured ? await getBooks() : [];
         return;
       }
 
+      const firstRects = new Map<HTMLElement, DOMRect>();
+      const nextVisible = new Map<HTMLElement, boolean>();
       let visibleCount = 0;
+      let visibilityChanged = false;
+
       cards.forEach((card) => {
         const haystack = card.dataset.searchText || '';
-        const matches = !hasQuery || haystack.includes(query);
-        card.classList.toggle('hidden', !matches);
-        if (matches) {
-          visibleCount += 1;
-          if (animateMatch) {
-            card.classList.remove('animate-book-enter');
-            void card.offsetWidth;
-            card.classList.add('animate-book-enter');
-          }
+        const matches = !hasQuery || tokens.every((token) => haystack.includes(token));
+        const wasVisible = !card.classList.contains('hidden');
+
+        if (wasVisible !== matches) {
+          visibilityChanged = true;
         }
+        if (wasVisible && matches && animate && !prefersReducedMotion) {
+          firstRects.set(card, card.getBoundingClientRect());
+        }
+
+        nextVisible.set(card, matches);
+        if (matches) visibleCount += 1;
       });
 
       const noMatches = visibleCount === 0;
       grid.classList.toggle('hidden', noMatches);
       searchEmpty?.classList.toggle('hidden', !noMatches);
+
+      if (visibilityChanged) {
+        let enteringIndex = 0;
+        const stayingCards: HTMLElement[] = [];
+
+        cards.forEach((card) => {
+          const wasVisible = !card.classList.contains('hidden');
+          const matches = nextVisible.get(card) ?? false;
+
+          if (wasVisible === matches) {
+            if (matches && firstRects.has(card)) {
+              stayingCards.push(card);
+            }
+            return;
+          }
+
+          activeFlipAnimations.get(card)?.cancel();
+          card.classList.toggle('hidden', !matches);
+
+          if (!matches) {
+            card.classList.remove('animate-book-enter');
+            card.style.animationDelay = '';
+            return;
+          }
+
+          if (animate && !prefersReducedMotion) {
+            card.classList.remove('animate-book-enter');
+            card.style.animationDelay = `${Math.min(enteringIndex * 20, 100)}ms`;
+            card.classList.add('animate-book-enter');
+            card.addEventListener(
+              'animationend',
+              () => {
+                card.classList.remove('animate-book-enter');
+                card.style.animationDelay = '';
+              },
+              { once: true }
+            );
+            enteringIndex += 1;
+          }
+        });
+
+        if (animate && !prefersReducedMotion && !noMatches && stayingCards.length > 0) {
+          stayingCards.forEach((card) => {
+            const first = firstRects.get(card);
+            if (!first) return;
+            const last = card.getBoundingClientRect();
+            const dx = first.left - last.left;
+            const dy = first.top - last.top;
+            if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+              activeFlipAnimations.get(card)?.cancel();
+              const anim = card.animate(
+                [
+                  { transform: `translate3d(${dx}px, ${dy}px, 0)` },
+                  { transform: 'translate3d(0, 0, 0)' },
+                ],
+                { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+              );
+              activeFlipAnimations.set(card, anim);
+            }
+          });
+        }
+      }
 
       if (countLabel) {
         if (hasQuery) {
@@ -378,6 +459,13 @@ const books = isSupabaseConfigured ? await getBooks() : [];
       }
       applyAdminSearch(true);
     };
+
+    searchInput?.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && searchInput.value.trim()) {
+        event.preventDefault();
+        resetSearch();
+      }
+    });
 
     searchClear?.addEventListener('click', resetSearch);
     searchReset?.addEventListener('click', resetSearch);

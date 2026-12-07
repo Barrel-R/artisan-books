@@ -33,19 +33,32 @@ test.describe('Vitrine Pública da Gatinha Arteira', () => {
     await expect(githubLink).toHaveText('Henrique Barrel');
   });
 
-  test('filtra livros por busca e categorias com animação leve', async ({ page }) => {
+  test('filtra livros por busca multi-palavras e categorias sem piscar cards já visíveis', async ({
+    page,
+  }) => {
     await page.goto('/');
 
     const cards = page.locator('[data-book-card]');
     await expect(cards).toHaveCount(3);
 
-    // Busca por texto ("sonic")
+    // Busca por texto ("sonic"): card que já estava visível não pisca com animate-book-enter
     const searchInput = page.locator('#catalog-search-input');
     await searchInput.fill('sonic');
-    await expect(page.locator('[data-book-card]:not(.hidden)')).toHaveCount(1);
-    await expect(page.locator('[data-book-card]:not(.hidden)')).toHaveClass(/animate-book-enter/);
+    const sonicVisible = page.locator('[data-book-card]:not(.hidden)');
+    await expect(sonicVisible).toHaveCount(1);
+    await expect(sonicVisible).not.toHaveClass(/animate-book-enter/);
 
-    // Limpar busca restaura todos
+    // Limpar busca com Escape restaura todos
+    await searchInput.press('Escape');
+    await expect(searchInput).toHaveValue('');
+    await expect(page.locator('[data-book-card]:not(.hidden)')).toHaveCount(3);
+
+    // Busca multi-palavras combinando nome e páginas ("barbie 10")
+    await searchInput.fill('barbie 10');
+    await expect(page.locator('[data-book-card]:not(.hidden)')).toHaveCount(1);
+    await expect(page.locator('[data-book-card]:not(.hidden)')).toContainText('Barbie');
+
+    // Limpar pelo botão X restaura todos
     await page.locator('#catalog-search-clear').click();
     await expect(searchInput).toHaveValue('');
     await expect(page.locator('[data-book-card]:not(.hidden)')).toHaveCount(3);
@@ -57,7 +70,7 @@ test.describe('Vitrine Pública da Gatinha Arteira', () => {
     const visibleAfterFilter = page.locator('[data-book-card]:not(.hidden)');
     await expect(visibleAfterFilter).toHaveCount(1);
     await expect(visibleAfterFilter).toContainText('Barbie');
-    await expect(visibleAfterFilter).toHaveClass(/animate-book-enter/);
+    await expect(visibleAfterFilter).not.toHaveClass(/animate-book-enter/);
     await expect(page.locator('#catalog-results-status')).toContainText('1 livro encontrado');
 
     // Busca sem resultado exibe estado vazio com CTA WhatsApp e botão para resetar filtros
