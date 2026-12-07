@@ -1,24 +1,18 @@
-/.phpunit.cache
-/node_modules
-/public/build
-/public/hot
-/public/storage
-/storage/*.key
-/storage/pail
-/storage/debugbar
-/vendor
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.astro/
+test-results/
+playwright-report/
+
+# Environment variables
 .env
-.env.backup
-.env.production
-.phpactor.json
-.phpunit.result.cache
-Homestead.json
-Homestead.yaml
-npm-debug.log
-yarn-error.log
-/auth.json
-/.fleet
-/.idea
-/.nova
-/.vscode
-/.zed
+.env.*
+!.env.example
+
+# Logs and OS
+npm-debug.log*
+.DS_Store
+Thumbs.db
