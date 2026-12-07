@@ -159,18 +159,18 @@ const colorOptions = [
       <div class="flex flex-wrap items-center justify-between gap-4 border-t border-stitch/40 pt-4">
         <div class="space-y-2">
           <span class="block text-xs font-bold text-cocoa">Categorias padrão</span>
-          <div id="tpl-categories-wrap" class="flex flex-wrap gap-2">
+          <div id="tpl-categories-wrap" class="flex flex-wrap gap-2.5">
             {
               categories.length === 0 ? (
                 <span class="text-xs text-cocoa-muted">Nenhuma categoria cadastrada.</span>
               ) : (
                 categories.map((cat) => (
-                  <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-stitch bg-cream px-3 py-1 text-xs font-bold text-cocoa has-[:checked]:border-coral has-[:checked]:bg-coral/10 has-[:checked]:text-coral">
+                  <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-stitch bg-cream px-3.5 py-1.5 text-xs font-bold text-cocoa transition-colors has-[:checked]:border-coral has-[:checked]:bg-coral/10 has-[:checked]:text-coral">
                     <input
                       type="checkbox"
                       data-tpl-category
                       value={cat.id}
-                      class="h-3.5 w-3.5 rounded border-stitch text-coral focus:ring-coral"
+                      class="checkbox checkbox-primary checkbox-xs"
                     />
                     {cat.name}
                   </label>
@@ -180,8 +180,8 @@ const colorOptions = [
           </div>
         </div>
 
-        <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-stitch bg-cream px-4 py-2 text-xs font-bold text-cocoa">
-          <input id="tpl-featured" type="checkbox" class="h-4 w-4 rounded border-stitch text-coral focus:ring-coral" />
+        <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-stitch bg-cream px-4 py-2 text-xs font-bold text-cocoa transition-colors has-[:checked]:border-coral has-[:checked]:bg-coral/10 has-[:checked]:text-coral">
+          <input id="tpl-featured" type="checkbox" class="checkbox checkbox-primary checkbox-xs" />
           Marcar novos livros como "Novidade"
         </label>
       </div>
@@ -544,15 +544,15 @@ const colorOptions = [
         bottomRow.className = 'flex flex-wrap items-center justify-between gap-3 pt-1';
 
         const catsWrap = document.createElement('div');
-        catsWrap.className = 'flex flex-wrap gap-1.5';
+        catsWrap.className = 'flex flex-wrap gap-2';
         categories.forEach((cat) => {
           const lbl = document.createElement('label');
           lbl.className =
-            'inline-flex cursor-pointer items-center gap-1 rounded-full border border-stitch bg-cream px-2.5 py-1 text-[11px] font-bold text-cocoa has-[:checked]:border-coral has-[:checked]:bg-coral/10 has-[:checked]:text-coral';
+            'inline-flex cursor-pointer items-center gap-2 rounded-full border border-stitch bg-cream px-3 py-1 text-xs font-bold text-cocoa transition-colors has-[:checked]:border-coral has-[:checked]:bg-coral/10 has-[:checked]:text-coral';
           const cb = document.createElement('input');
           cb.type = 'checkbox';
           cb.checked = draft.categoryIds.includes(cat.id);
-          cb.className = 'h-3 w-3 rounded border-stitch text-coral focus:ring-coral';
+          cb.className = 'checkbox checkbox-primary checkbox-xs';
           cb.addEventListener('change', () => {
             if (cb.checked && !draft.categoryIds.includes(cat.id)) {
               draft.categoryIds.push(cat.id);
@@ -565,11 +565,12 @@ const colorOptions = [
         });
 
         const featLbl = document.createElement('label');
-        featLbl.className = 'inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-cocoa';
+        featLbl.className =
+          'inline-flex cursor-pointer items-center gap-2 rounded-full border border-stitch bg-cream px-3 py-1 text-xs font-bold text-cocoa transition-colors has-[:checked]:border-coral has-[:checked]:bg-coral/10 has-[:checked]:text-coral';
         const featCb = document.createElement('input');
         featCb.type = 'checkbox';
         featCb.checked = draft.featured;
-        featCb.className = 'h-4 w-4 rounded border-stitch text-coral focus:ring-coral';
+        featCb.className = 'checkbox checkbox-primary checkbox-xs';
         featCb.addEventListener('change', () => {
           draft.featured = featCb.checked;
         });

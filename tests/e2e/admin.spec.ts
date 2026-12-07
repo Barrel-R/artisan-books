@@ -30,7 +30,24 @@ test.describe('Painel Administrativo (/admin)', () => {
     await expect(page.locator('header a', { hasText: 'Configurações' })).toBeVisible();
 
     const sonicCard = page.locator('[data-admin-book-card]', { hasText: 'Sonic' });
+    const barbieCardInitial = page.locator('[data-admin-book-card]', { hasText: 'Barbie' });
     await expect(sonicCard).toBeVisible();
+    await expect(barbieCardInitial).toBeVisible();
+
+    // Pesquisa de livros no /admin
+    const searchInput = page.locator('#admin-books-search');
+    await searchInput.fill('Barbie');
+    await expect(barbieCardInitial).toBeVisible();
+    await expect(sonicCard).toBeHidden();
+    await expect(page.locator('#admin-books-count')).toContainText('1 de');
+
+    await searchInput.fill('XYZLivroInexistente');
+    await expect(page.locator('#admin-books-search-empty')).toBeVisible();
+
+    await page.locator('#admin-books-search-clear').click();
+    await expect(page.locator('#admin-books-search-empty')).toBeHidden();
+    await expect(sonicCard).toBeVisible();
+    await expect(barbieCardInitial).toBeVisible();
 
     // Não existe botão "Editar" separado
     await expect(sonicCard.locator('a', { hasText: 'Editar' })).toHaveCount(0);
@@ -163,6 +180,11 @@ test.describe('Painel Administrativo (/admin)', () => {
   test('cria template via modal DaisyUI e gera rascunhos em /admin/lote', async ({ page }) => {
     await loginAsAdmin(page);
     await page.goto('/admin/lote');
+
+    // Checkboxes de Categorias padrão usam o padrão DaisyUI igual ao formulário de livro
+    const tplCatCheckbox = page.locator('[data-tpl-category]').first();
+    await expect(tplCatCheckbox).toHaveClass(/checkbox-primary/);
+    await tplCatCheckbox.check();
 
     // Salvar novo template com modal prompt DaisyUI
     await page.locator('#tpl-price').fill('88,00');

@@ -5,8 +5,17 @@ import { getBooks, isSupabaseConfigured } from '@/lib/supabase';
 import BookOpen from '@lucide/astro/icons/book-open';
 import Files from '@lucide/astro/icons/files';
 import Plus from '@lucide/astro/icons/plus';
+import Search from '@lucide/astro/icons/search';
 import Sparkles from '@lucide/astro/icons/sparkles';
 import Trash from '@lucide/astro/icons/trash';
+import X from '@lucide/astro/icons/x';
+
+function normalizeSearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
 
 const books = isSupabaseConfigured ? await getBooks() : [];
 ---
@@ -61,16 +70,75 @@ const books = isSupabaseConfigured ? await getBooks() : [];
 
   {
     books.length > 0 && (
-      <div id="admin-books-grid" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {books.map((book) => {
-          const effectiveAvailable = book.isAvailable && book.stockQuantity > 0;
-          return (
-            <article
-              data-admin-book-card={book.id}
-              data-available={String(book.isAvailable)}
-              data-stock={String(book.stockQuantity)}
-              class="group flex flex-col overflow-hidden rounded-3xl border border-stitch/70 bg-white shadow-xs transition-all hover:-translate-y-0.5 hover:border-coral/60 hover:shadow-md"
+      <div class="space-y-5">
+        <div
+          id="admin-books-search-wrap"
+          class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div class="relative w-full sm:max-w-md">
+            <Search class="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-cocoa-muted" />
+            <input
+              id="admin-books-search"
+              type="text"
+              autocomplete="off"
+              placeholder="Pesquisar livro por título, categoria ou faixa etária..."
+              aria-label="Pesquisar livro por título, categoria ou faixa etária"
+              class="w-full rounded-full border border-stitch bg-white py-2.5 pr-10 pl-11 text-sm text-cocoa shadow-2xs outline-none transition-colors placeholder:text-cocoa-muted/70 focus:border-coral"
+            />
+            <button
+              id="admin-books-search-clear"
+              type="button"
+              aria-label="Limpar pesquisa"
+              class="hidden absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer rounded-full p-1 text-cocoa-muted transition-colors hover:bg-cream hover:text-cocoa"
             >
+              <X class="h-4 w-4" />
+            </button>
+          </div>
+
+          <p id="admin-books-count" class="text-xs font-bold text-cocoa-muted">
+            {books.length} {books.length === 1 ? 'livro' : 'livros'}
+          </p>
+        </div>
+
+        <div
+          id="admin-books-search-empty"
+          class="hidden rounded-3xl border-2 border-dashed border-stitch bg-white p-10 text-center shadow-2xs"
+        >
+          <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-butter text-cocoa">
+            <Search class="h-5 w-5" />
+          </div>
+          <h2 class="text-base heading-600 text-cocoa">Nenhum livro encontrado</h2>
+          <p class="mx-auto mt-1 max-w-md text-sm body-500 text-cocoa-muted">
+            Não encontramos nenhum livro com esse termo. Tente outro nome, categoria ou limpe a pesquisa.
+          </p>
+          <button
+            id="admin-books-search-reset"
+            type="button"
+            class="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full border border-stitch bg-cream px-5 py-2 text-xs font-bold text-cocoa transition-colors hover:border-coral hover:text-coral"
+          >
+            Limpar busca
+          </button>
+        </div>
+
+        <div id="admin-books-grid" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {books.map((book) => {
+            const effectiveAvailable = book.isAvailable && book.stockQuantity > 0;
+            const searchText = normalizeSearch(
+              [
+                book.title,
+                book.shortDescription,
+                book.ageRange,
+                ...book.categories.map((c) => c.name),
+              ].join(' ')
+            );
+            return (
+              <article
+                data-admin-book-card={book.id}
+                data-available={String(book.isAvailable)}
+                data-stock={String(book.stockQuantity)}
+                data-search-text={searchText}
+                class="group flex flex-col overflow-hidden rounded-3xl border border-stitch/70 bg-white shadow-xs transition-all hover:-translate-y-0.5 hover:border-coral/60 hover:shadow-md"
+              >
               {/* Área clicável inteira para abrir a edição do livro */}
               <a href={`/admin/livros/${book.id}`} class="flex flex-grow flex-col">
                 <div class={`relative h-48 overflow-hidden ${getCardBgClass(book.cardColor)}`}>
@@ -192,6 +260,7 @@ const books = isSupabaseConfigured ? await getBooks() : [];
             </article>
           );
         })}
+        </div>
       </div>
     )
   }
@@ -237,9 +306,81 @@ const books = isSupabaseConfigured ? await getBooks() : [];
     }
   }
 
+  function normalizeSearch(value: string): string {
+    return value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
   function initAdminCardActions() {
     const grid = document.getElementById('admin-books-grid');
     const emptyState = document.getElementById('admin-books-empty');
+    const searchWrap = document.getElementById('admin-books-search-wrap');
+    const searchInput = document.getElementById('admin-books-search') as HTMLInputElement | null;
+    const searchClear = document.getElementById('admin-books-search-clear');
+    const searchEmpty = document.getElementById('admin-books-search-empty');
+    const searchReset = document.getElementById('admin-books-search-reset');
+    const countLabel = document.getElementById('admin-books-count');
+
+    function applyAdminSearch(animateMatch = false) {
+      if (!grid) return;
+      const cards = Array.from(grid.querySelectorAll<HTMLElement>('[data-admin-book-card]'));
+      const total = cards.length;
+      const query = normalizeSearch(searchInput?.value || '');
+      const hasQuery = query.length > 0;
+
+      searchClear?.classList.toggle('hidden', !hasQuery);
+
+      if (total === 0) {
+        searchWrap?.classList.add('hidden');
+        searchEmpty?.classList.add('hidden');
+        grid.classList.add('hidden');
+        emptyState?.classList.remove('hidden');
+        return;
+      }
+
+      let visibleCount = 0;
+      cards.forEach((card) => {
+        const haystack = card.dataset.searchText || '';
+        const matches = !hasQuery || haystack.includes(query);
+        card.classList.toggle('hidden', !matches);
+        if (matches) {
+          visibleCount += 1;
+          if (animateMatch) {
+            card.classList.remove('animate-book-enter');
+            void card.offsetWidth;
+            card.classList.add('animate-book-enter');
+          }
+        }
+      });
+
+      const noMatches = visibleCount === 0;
+      grid.classList.toggle('hidden', noMatches);
+      searchEmpty?.classList.toggle('hidden', !noMatches);
+
+      if (countLabel) {
+        if (hasQuery) {
+          countLabel.textContent = `${visibleCount} de ${total} ${total === 1 ? 'livro' : 'livros'}`;
+        } else {
+          countLabel.textContent = `${total} ${total === 1 ? 'livro' : 'livros'}`;
+        }
+      }
+    }
+
+    searchInput?.addEventListener('input', () => applyAdminSearch(true));
+
+    const resetSearch = () => {
+      if (searchInput) {
+        searchInput.value = '';
+        searchInput.focus();
+      }
+      applyAdminSearch(true);
+    };
+
+    searchClear?.addEventListener('click', resetSearch);
+    searchReset?.addEventListener('click', resetSearch);
 
     // Excluir com modal DaisyUI
     document.querySelectorAll<HTMLButtonElement>('[data-delete-book]').forEach((btn) => {
@@ -268,11 +409,7 @@ const books = isSupabaseConfigured ? await getBooks() : [];
 
         document.querySelector(`[data-admin-book-card="${bookId}"]`)?.remove();
         showToast(`"${bookTitle}" foi removido do catálogo.`, 'success');
-
-        if (grid && grid.querySelectorAll('[data-admin-book-card]').length === 0) {
-          grid.classList.add('hidden');
-          emptyState?.classList.remove('hidden');
-        }
+        applyAdminSearch(false);
       });
     });
 
