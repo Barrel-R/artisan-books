@@ -3,12 +3,12 @@ import ArrowLeft from '@lucide/astro/icons/arrow-left';
 import BookOpen from '@lucide/astro/icons/book-open';
 import Clock from '@lucide/astro/icons/clock';
 import Layers from '@lucide/astro/icons/layers';
-import MessageCircle from '@lucide/astro/icons/message-circle';
 import Ruler from '@lucide/astro/icons/ruler';
 import Sparkles from '@lucide/astro/icons/sparkles';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import BookshelfHeader from '@/components/BookshelfHeader.astro';
 import BookshelfFooter from '@/components/BookshelfFooter.astro';
+import WhatsAppIcon from '@/components/icons/WhatsAppIcon.astro';
 import { buildWhatsAppUrl, formatPrice, getCardBgClass } from '@/lib/format';
 import { getBookBySlug, getSiteSettings } from '@/lib/supabase';
 import type { BookImage } from '@/types/book';
@@ -40,13 +40,13 @@ const customizeUrl = buildWhatsAppUrl(
 ---
 
 <BaseLayout
-  title={`${book.title} — ${settings.siteName}`}
+  title={`${book.title} | ${settings.siteName}`}
   description={book.shortDescription}
   image={book.coverImage.url}
 >
   <BookshelfHeader settings={settings} activePage="book" />
 
-  <main class="container mx-auto px-4 py-8 md:py-12">
+  <main id="main-content" class="container mx-auto px-4 py-8 md:py-12">
     <div class="mb-6">
       <a
         href="/#vitrine"
@@ -222,9 +222,9 @@ const customizeUrl = buildWhatsAppUrl(
                 href={orderUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-coral px-6 py-3.5 text-base font-bold text-white shadow-sm transition-colors hover:bg-coral-dark"
+                class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-coral px-6 py-3.5 text-base font-bold text-white shadow-sm transition-colors hover:bg-coral-dark"
               >
-                <MessageCircle class="h-5 w-5" />
+                <WhatsAppIcon class="h-5 w-5 shrink-0" />
                 {isSoldOut ? 'Consultar reposição no WhatsApp' : 'Encomendar pelo WhatsApp'}
               </a>
 
@@ -232,9 +232,9 @@ const customizeUrl = buildWhatsAppUrl(
                 href={customizeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex flex-1 items-center justify-center gap-2 rounded-full border-2 border-coral/60 bg-white px-6 py-3.5 text-base font-bold text-coral transition-colors hover:bg-coral/5"
+                class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border-2 border-coral bg-white px-6 py-3.5 text-base font-bold text-coral transition-colors hover:bg-coral/5"
               >
-                <Sparkles class="h-5 w-5" />
+                <Sparkles class="h-5 w-5" aria-hidden="true" />
                 Pedir customização
               </a>
             </div>

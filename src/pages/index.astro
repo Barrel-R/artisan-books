@@ -5,7 +5,9 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import BookshelfHeader from '@/components/BookshelfHeader.astro';
 import BookCard from '@/components/BookCard.astro';
 import BookshelfFooter from '@/components/BookshelfFooter.astro';
-import { buildWhatsAppUrl } from '@/lib/format';
+import InstagramIcon from '@/components/icons/InstagramIcon.astro';
+import WhatsAppIcon from '@/components/icons/WhatsAppIcon.astro';
+import { buildInstagramUrl, buildWhatsAppUrl } from '@/lib/format';
 import { getBooks, getCategories, getSiteSettings, isSupabaseConfigured } from '@/lib/supabase';
 
 const [books, categories, settings] = await Promise.all([
@@ -15,8 +17,10 @@ const [books, categories, settings] = await Promise.all([
 ]);
 
 const hasFeatured = books.some((book) => book.featured);
-const heroImage = settings.heroImageUrl || books[0]?.coverImage.url || '/images/book-placeholder.svg';
+const heroImage = settings.heroImageUrl || books[0]?.coverImage.url || '/images/logo-gatinha-arteira.jpg';
+const defaultOrderHref = buildWhatsAppUrl(settings.whatsappNumber, settings.defaultOrderMessage);
 const customOrderHref = buildWhatsAppUrl(settings.whatsappNumber, settings.customOrderMessage);
+const instagramHref = buildInstagramUrl(settings.instagramHandle);
 
 // Destaca "colar, descolar" em coral caso o título contenha a expressão
 const highlightPhrase = 'colar, descolar';
@@ -25,10 +29,14 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
   : [settings.heroTitle];
 ---
 
-<BaseLayout title={`${settings.siteName} — Catálogo de Livros Infantis Artesanais`} description={settings.tagline}>
+<BaseLayout
+  title={`${settings.siteName} | Catálogo de Livros Infantis Artesanais`}
+  description={settings.tagline}
+  image={heroImage}
+>
   <BookshelfHeader settings={settings} activePage="home" />
 
-  <main>
+  <main id="main-content">
     {
       import.meta.env.DEV && !isSupabaseConfigured && (
         <div class="container mx-auto px-4 pt-6">
@@ -46,7 +54,7 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
     }
 
     <!-- Hero em 2 colunas -->
-    <section class="container mx-auto px-4 pt-10 pb-14 md:pt-14 md:pb-20">
+    <section class="container mx-auto overflow-x-clip px-4 pt-8 pb-12 md:pt-14 md:pb-20">
       <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
         <div class="lg:col-span-6">
           <span class="inline-block rounded-full bg-butter px-4 py-1.5 text-xs font-bold text-cocoa shadow-2xs">
@@ -72,7 +80,7 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
           <div class="mt-8 flex flex-wrap items-center gap-3.5">
             <a
               href="#vitrine"
-              class="inline-flex items-center justify-center rounded-full bg-coral px-7 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-coral-dark"
+              class="inline-flex min-h-11 items-center justify-center rounded-full bg-coral px-7 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-coral-dark"
             >
               Ver a vitrine
             </a>
@@ -81,8 +89,9 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
               href={customOrderHref}
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center justify-center rounded-full border-2 border-coral/60 bg-white px-7 py-3.5 text-sm font-bold text-coral transition-colors hover:bg-coral/5"
+              class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-coral bg-white px-7 py-3.5 text-sm font-bold text-coral transition-colors hover:bg-coral/5"
             >
+              <WhatsAppIcon class="h-4 w-4 shrink-0" />
               Encomendar personalizado
             </a>
           </div>
@@ -93,7 +102,9 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
             <div class="absolute inset-0 -rotate-2 rounded-3xl bg-sky-soft" aria-hidden="true" />
             <img
               src={heroImage}
-              alt={`Livro artesanal ${settings.siteName}`}
+              alt={`Livro interativo artesanal ${settings.siteName} com peças destacáveis em velcro`}
+              fetchpriority="high"
+              decoding="async"
               class="relative z-10 aspect-[4/3] w-full rounded-3xl object-cover shadow-md"
             />
           </div>
@@ -122,34 +133,34 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
                 />
                 <input
                   id="catalog-search-input"
-                  type="search"
+                  type="text"
+                  inputmode="search"
                   autocomplete="off"
                   placeholder="Buscar por tema ou nome (ex: Sonic, Barbie, Princesas)..."
                   aria-label="Buscar livros no catálogo"
-                  class="w-full rounded-full border border-stitch bg-white py-2.5 pr-10 pl-10 text-sm text-cocoa shadow-2xs outline-none transition placeholder:text-cocoa-muted/70 focus:border-coral focus:ring-2 focus:ring-coral/20"
+                  class="w-full rounded-full border border-cocoa-muted/55 bg-white py-2.5 pr-12 pl-10 text-sm text-cocoa shadow-2xs outline-none transition placeholder:text-cocoa-muted focus:border-coral focus-visible:ring-2 focus-visible:ring-coral/35"
                 />
                 <button
                   id="catalog-search-clear"
                   type="button"
                   aria-label="Limpar busca"
-                  class="hidden absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer rounded-full p-1 text-cocoa-muted transition-colors hover:bg-butter/50 hover:text-cocoa"
+                  class="hidden absolute top-1/2 right-1.5 h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-cocoa-muted transition-colors hover:bg-butter/50 hover:text-cocoa"
                 >
-                  <X class="h-4 w-4" />
+                  <X class="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
 
               <div
-                role="tablist"
+                role="group"
                 aria-label="Filtrar livros por categoria"
-                class="mt-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-3xl border border-stitch/70 bg-white p-1.5 shadow-2xs"
+                class="mx-auto mt-5 flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto rounded-3xl border border-cocoa-muted/35 bg-white p-1.5 shadow-2xs sm:inline-flex sm:flex-wrap sm:justify-center"
               >
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected="true"
+                  aria-pressed="true"
                   data-filter-btn
                   data-filter="all"
-                  class="cursor-pointer rounded-full bg-coral px-4 py-2 text-xs font-bold text-white shadow-xs transition-all sm:text-sm"
+                  class="min-h-10 shrink-0 cursor-pointer rounded-full bg-coral px-4 py-2 text-xs font-bold text-white shadow-xs transition-all sm:text-sm"
                 >
                   Todos os livros
                 </button>
@@ -158,11 +169,10 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
                   hasFeatured && (
                     <button
                       type="button"
-                      role="tab"
-                      aria-selected="false"
+                      aria-pressed="false"
                       data-filter-btn
                       data-filter="featured"
-                      class="cursor-pointer rounded-full px-4 py-2 text-xs font-bold text-cocoa-muted transition-all hover:bg-butter/40 hover:text-cocoa sm:text-sm"
+                      class="min-h-10 shrink-0 cursor-pointer rounded-full px-4 py-2 text-xs font-bold text-cocoa-muted transition-all hover:bg-butter/40 hover:text-cocoa sm:text-sm"
                     >
                       Novidades
                     </button>
@@ -173,17 +183,20 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
                   categories.map((category) => (
                     <button
                       type="button"
-                      role="tab"
-                      aria-selected="false"
+                      aria-pressed="false"
                       data-filter-btn
                       data-filter={category.slug}
-                      class="cursor-pointer rounded-full px-4 py-2 text-xs font-bold text-cocoa-muted transition-all hover:bg-butter/40 hover:text-cocoa sm:text-sm"
+                      class="min-h-10 shrink-0 cursor-pointer rounded-full px-4 py-2 text-xs font-bold text-cocoa-muted transition-all hover:bg-butter/40 hover:text-cocoa sm:text-sm"
                     >
                       {category.name}
                     </button>
                   ))
                 }
               </div>
+
+              <p id="catalog-results-status" role="status" aria-live="polite" class="mt-3 text-xs font-semibold text-cocoa-muted">
+                {books.length === 1 ? 'Mostrando 1 livro no catálogo' : `Mostrando ${books.length} livros no catálogo`}
+              </p>
             </>
           )
         }
@@ -191,12 +204,37 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
 
       {
         books.length === 0 ? (
-          <div class="rounded-3xl border-2 border-dashed border-stitch bg-white/80 px-6 py-14 text-center">
+          <div class="rounded-3xl border-2 border-dashed border-stitch bg-white/90 px-6 py-14 text-center">
             <p class="text-base font-semibold text-cocoa">
               Nenhum livro disponível no catálogo no momento.
             </p>
+            <p class="mx-auto mt-2 max-w-md text-sm body-500 text-cocoa-muted">
+              Você pode falar com a gente no WhatsApp para encomendar um modelo ou acompanhar os lançamentos no Instagram.
+            </p>
+            <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <a
+                href={defaultOrderHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex min-h-11 items-center gap-2 rounded-full bg-coral px-6 py-3 text-sm font-bold text-white shadow-xs transition-colors hover:bg-coral-dark"
+              >
+                <WhatsAppIcon class="h-4 w-4 shrink-0" />
+                Chamar no WhatsApp
+              </a>
+              {instagramHref !== '#' && (
+                <a
+                  href={instagramHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex min-h-11 items-center gap-2 rounded-full border border-cocoa-muted/45 bg-white px-6 py-3 text-sm font-bold text-cocoa transition-colors hover:border-coral hover:text-coral"
+                >
+                  <InstagramIcon class="h-4 w-4 shrink-0" />
+                  Ver no Instagram
+                </a>
+              )}
+            </div>
             {import.meta.env.DEV && (
-              <p class="mx-auto mt-2 max-w-lg text-xs text-cocoa-muted">
+              <p class="mx-auto mt-4 max-w-lg text-xs text-cocoa-muted">
                 Se você ainda não populou o banco, execute <code class="font-mono">supabase/schema.sql</code> e{' '}
                 <code class="font-mono">supabase/seed.sql</code> no SQL Editor do Supabase, ou cadastre livros em{' '}
                 <a href="/admin" class="font-bold text-coral underline">/admin</a>.
@@ -209,12 +247,39 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
               {books.map((book) => <BookCard book={book} />)}
             </div>
 
-            <p
+            <div
               id="empty-filter-state"
-              class="hidden rounded-3xl border-2 border-dashed border-stitch bg-white/80 py-12 text-center text-base body-500 text-cocoa-muted"
+              role="status"
+              class="hidden rounded-3xl border-2 border-dashed border-stitch bg-white/90 px-6 py-12 text-center"
             >
-              Nenhum livro encontrado nesta categoria no momento.
-            </p>
+              <p id="empty-filter-message" class="text-base font-semibold text-cocoa">
+                Nenhum livro encontrado nesta categoria no momento.
+              </p>
+              <p class="mx-auto mt-1.5 max-w-md text-sm body-500 text-cocoa-muted">
+                Quer esse tema com o nome ou personagem favorito da criança? A gente monta sob encomenda.
+              </p>
+              <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  id="empty-filter-reset"
+                  type="button"
+                  class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-cocoa-muted/50 bg-white px-6 py-2.5 text-sm font-bold text-cocoa transition-colors hover:border-coral hover:text-coral"
+                >
+                  Ver todos os livros
+                </button>
+                <a
+                  id="empty-filter-whatsapp"
+                  href={customOrderHref}
+                  data-whatsapp-number={settings.whatsappNumber}
+                  data-base-href={customOrderHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-coral px-6 py-2.5 text-sm font-bold text-white shadow-xs transition-colors hover:bg-coral-dark"
+                >
+                  <WhatsAppIcon class="h-4 w-4 shrink-0" />
+                  <span>Pedir tema personalizado</span>
+                </a>
+              </div>
+            </div>
           </>
         )
       }
@@ -254,9 +319,15 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
             </div>
             <h3 class="mt-4 text-lg heading-600 text-cocoa">Feito à mão</h3>
             <p class="mt-2 text-sm leading-relaxed body-500 text-cocoa-muted">
-              Cada página é costurada com carinho, peça por peça, pronta para encantar.
+              Cada página é impressa em papel fotográfico plastificado, montada em espiral resistente com peças de velcro e acabamento à mão.
             </p>
           </div>
+        </div>
+
+        <div class="mx-auto mt-8 grid max-w-4xl grid-cols-1 gap-3 rounded-3xl bg-white/85 px-6 py-4 text-center text-xs font-semibold text-mint-dark shadow-2xs sm:grid-cols-3 sm:text-sm">
+          <p>Prazo médio de produção: 5 a 7 dias úteis</p>
+          <p>Material lavável e resistente para uso infantil</p>
+          <p>Entrega local, retirada em feiras ou envio</p>
         </div>
       </div>
     </section>
@@ -279,18 +350,71 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
     const cards = document.querySelectorAll<HTMLElement>('[data-book-card]');
     const searchInput = document.getElementById('catalog-search-input') as HTMLInputElement | null;
     const clearBtn = document.getElementById('catalog-search-clear');
+    const resultsStatus = document.getElementById('catalog-results-status');
     const emptyState = document.getElementById('empty-filter-state');
+    const emptyMsg = document.getElementById('empty-filter-message');
+    const resetBtn = document.getElementById('empty-filter-reset');
+    const emptyWhatsapp = document.getElementById('empty-filter-whatsapp') as HTMLAnchorElement | null;
 
     if (!buttons.length || !cards.length) return;
+    if (searchInput?.dataset.bound === 'true') return;
+    if (searchInput) searchInput.dataset.bound = 'true';
 
     const activeClasses = ['bg-coral', 'text-white', 'shadow-xs'];
     const inactiveClasses = ['text-cocoa-muted', 'hover:bg-butter/40', 'hover:text-cocoa'];
 
-    let activeCategory = 'all';
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialCat = urlParams.get('categoria') || 'all';
+    const hasCatButton = Array.from(buttons).some((btn) => btn.dataset.filter === initialCat);
+
+    let activeCategory = hasCatButton ? initialCat : 'all';
+    if (searchInput && urlParams.get('q')) {
+      searchInput.value = urlParams.get('q') || '';
+    }
+
     let searchTimeout: number | undefined;
 
+    const syncUrl = (rawQuery: string) => {
+      const nextUrl = new URL(window.location.href);
+      if (activeCategory !== 'all') {
+        nextUrl.searchParams.set('categoria', activeCategory);
+      } else {
+        nextUrl.searchParams.delete('categoria');
+      }
+      if (rawQuery) {
+        nextUrl.searchParams.set('q', rawQuery);
+      } else {
+        nextUrl.searchParams.delete('q');
+      }
+      window.history.replaceState({}, '', `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+    };
+
+    const updateFilterButtonsUI = () => {
+      buttons.forEach((other) => {
+        const isCurrent = (other.dataset.filter || 'all') === activeCategory;
+        other.setAttribute('aria-pressed', String(isCurrent));
+        activeClasses.forEach((cls) => other.classList.toggle(cls, isCurrent));
+        inactiveClasses.forEach((cls) => other.classList.toggle(cls, !isCurrent));
+      });
+    };
+
+    const getActiveCategoryLabel = (): string => {
+      const current = Array.from(buttons).find((btn) => (btn.dataset.filter || 'all') === activeCategory);
+      return current?.textContent?.trim() || '';
+    };
+
+    const syncClearButton = () => {
+      const hasText = Boolean(searchInput?.value.trim());
+      clearBtn?.classList.toggle('hidden', !hasText);
+      clearBtn?.classList.toggle('flex', hasText);
+    };
+
     const applyFilters = (animate = true) => {
-      const query = normalizeQuery(searchInput?.value || '');
+      const rawQuery = searchInput?.value.trim() || '';
+      const query = normalizeQuery(rawQuery);
+      syncClearButton();
+      syncUrl(rawQuery);
+
       let visibleIndex = 0;
 
       cards.forEach((card) => {
@@ -320,35 +444,69 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
         }
       });
 
-      if (emptyState) {
-        emptyState.classList.toggle('hidden', visibleIndex > 0);
+      if (resultsStatus) {
+        const catLabel = getActiveCategoryLabel();
         if (visibleIndex === 0) {
-          emptyState.textContent = query
-            ? `Nenhum livro encontrado para "${searchInput?.value.trim()}".`
-            : 'Nenhum livro encontrado nesta categoria no momento.';
+          resultsStatus.textContent = 'Nenhum livro encontrado com os filtros atuais';
+        } else if (activeCategory === 'all' && !query) {
+          resultsStatus.textContent =
+            visibleIndex === 1
+              ? 'Mostrando 1 livro no catálogo'
+              : `Mostrando ${visibleIndex} livros no catálogo`;
+        } else {
+          const suffix = activeCategory !== 'all' && catLabel ? ` em ${catLabel}` : '';
+          resultsStatus.textContent =
+            visibleIndex === 1
+              ? `1 livro encontrado${suffix}`
+              : `${visibleIndex} de ${cards.length} livros encontrados${suffix}`;
         }
       }
+
+      if (emptyState) {
+        emptyState.classList.toggle('hidden', visibleIndex > 0);
+        if (visibleIndex === 0 && emptyMsg) {
+          const catLabel = getActiveCategoryLabel();
+          if (rawQuery && activeCategory !== 'all' && catLabel) {
+            emptyMsg.textContent = `Nenhum livro encontrado para "${rawQuery}" na categoria "${catLabel}".`;
+          } else if (rawQuery) {
+            emptyMsg.textContent = `Nenhum livro encontrado para "${rawQuery}".`;
+          } else {
+            emptyMsg.textContent = 'Nenhum livro encontrado nesta categoria no momento.';
+          }
+        }
+      }
+
+      if (emptyWhatsapp) {
+        const phone = (emptyWhatsapp.dataset.whatsappNumber || '').replace(/\D/g, '');
+        const baseHref = emptyWhatsapp.dataset.baseHref || '#';
+        if (rawQuery && phone) {
+          const msg = `Olá! Procurei por "${rawQuery}" na vitrine e gostaria de encomendar um livro personalizado com esse tema.`;
+          emptyWhatsapp.href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+        } else {
+          emptyWhatsapp.href = baseHref;
+        }
+      }
+    };
+
+    const resetAllFilters = () => {
+      activeCategory = 'all';
+      if (searchInput) {
+        searchInput.value = '';
+      }
+      updateFilterButtonsUI();
+      applyFilters(true);
     };
 
     buttons.forEach((btn) => {
       btn.addEventListener('click', () => {
         activeCategory = btn.dataset.filter || 'all';
-
-        buttons.forEach((other) => {
-          const isCurrent = other === btn;
-          other.setAttribute('aria-selected', String(isCurrent));
-          activeClasses.forEach((cls) => other.classList.toggle(cls, isCurrent));
-          inactiveClasses.forEach((cls) => other.classList.toggle(cls, !isCurrent));
-        });
-
+        updateFilterButtonsUI();
         applyFilters(true);
       });
     });
 
     searchInput?.addEventListener('input', () => {
-      const hasText = Boolean(searchInput.value.trim());
-      clearBtn?.classList.toggle('hidden', !hasText);
-
+      syncClearButton();
       window.clearTimeout(searchTimeout);
       searchTimeout = window.setTimeout(() => {
         applyFilters(true);
@@ -358,16 +516,30 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
     clearBtn?.addEventListener('click', () => {
       if (!searchInput) return;
       searchInput.value = '';
-      clearBtn.classList.add('hidden');
       searchInput.focus();
       applyFilters(true);
     });
+
+    resetBtn?.addEventListener('click', () => {
+      resetAllFilters();
+      searchInput?.focus();
+    });
+
+    updateFilterButtonsUI();
+    if (activeCategory !== 'all' || (searchInput && searchInput.value.trim().length > 0)) {
+      applyFilters(false);
+    } else {
+      syncClearButton();
+    }
   }
 
   function initCardCarousels() {
     const carousels = document.querySelectorAll<HTMLElement>('[data-card-carousel]');
 
     carousels.forEach((carousel) => {
+      if (carousel.dataset.bound === 'true') return;
+      carousel.dataset.bound = 'true';
+
       const count = Number.parseInt(carousel.dataset.count || '1', 10);
       if (count < 2) return;
 
@@ -387,10 +559,14 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
 
         dots.forEach((dot, idx) => {
           const isActive = idx === currentIndex;
-          dot.classList.toggle('w-4', isActive);
-          dot.classList.toggle('bg-white', isActive);
-          dot.classList.toggle('w-2', !isActive);
-          dot.classList.toggle('bg-white/60', !isActive);
+          dot.setAttribute('aria-pressed', String(isActive));
+          const pill = dot.querySelector<HTMLElement>('[data-carousel-dot-pill]');
+          if (pill) {
+            pill.classList.toggle('w-4', isActive);
+            pill.classList.toggle('bg-white', isActive);
+            pill.classList.toggle('w-2', !isActive);
+            pill.classList.toggle('bg-white/65', !isActive);
+          }
         });
       };
 
@@ -415,10 +591,12 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
       });
 
       let touchStartX = 0;
+      let touchStartY = 0;
       carousel.addEventListener(
         'touchstart',
         (event) => {
           touchStartX = event.changedTouches[0]?.clientX ?? 0;
+          touchStartY = event.changedTouches[0]?.clientY ?? 0;
         },
         { passive: true }
       );
@@ -426,9 +604,11 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
         'touchend',
         (event) => {
           const touchEndX = event.changedTouches[0]?.clientX ?? 0;
-          const diff = touchEndX - touchStartX;
-          if (Math.abs(diff) > 36) {
-            goTo(diff < 0 ? currentIndex + 1 : currentIndex - 1);
+          const touchEndY = event.changedTouches[0]?.clientY ?? 0;
+          const diffX = touchEndX - touchStartX;
+          const diffY = touchEndY - touchStartY;
+          if (Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY) * 1.5) {
+            goTo(diffX < 0 ? currentIndex + 1 : currentIndex - 1);
           }
         },
         { passive: true }

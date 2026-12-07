@@ -1,5 +1,6 @@
 ---
-import MessageCircle from '@lucide/astro/icons/message-circle';
+import InstagramIcon from '@/components/icons/InstagramIcon.astro';
+import WhatsAppIcon from '@/components/icons/WhatsAppIcon.astro';
 import { buildInstagramUrl, buildWhatsAppUrl } from '@/lib/format';
 import type { SiteSettings } from '@/types/book';
 
@@ -27,9 +28,9 @@ const currentYear = new Date().getFullYear();
         href={orderHref}
         target="_blank"
         rel="noopener noreferrer"
-        class="inline-flex items-center gap-2 rounded-full bg-coral px-7 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-coral-dark"
+        class="inline-flex min-h-11 items-center gap-2 rounded-full bg-coral px-7 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-coral-dark"
       >
-        <MessageCircle class="h-4 w-4" />
+        <WhatsAppIcon class="h-4 w-4 shrink-0" />
         Pedir pelo WhatsApp
       </a>
 
@@ -39,8 +40,9 @@ const currentYear = new Date().getFullYear();
             href={instagramHref}
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center rounded-full border border-stitch bg-white px-6 py-3.5 text-sm font-bold text-cocoa transition-colors hover:border-coral hover:text-coral"
+            class="inline-flex min-h-11 items-center gap-2 rounded-full border border-cocoa-muted/45 bg-white px-6 py-3.5 text-sm font-bold text-cocoa transition-colors hover:border-coral hover:text-coral"
           >
+            <InstagramIcon class="h-4 w-4 shrink-0" />
             @{settings.instagramHandle.replace(/^@/, '')}
           </a>
         )
@@ -61,9 +63,9 @@ const currentYear = new Date().getFullYear();
           Henrique Barrel
         </a>
       </p>
-      <div class="flex items-center gap-4">
-        <a href="/#vitrine" class="hover:text-coral">Vitrine</a>
-        <a href="/sobre" class="hover:text-coral">Sobre</a>
+      <div class="flex items-center gap-2">
+        <a href="/#vitrine" class="inline-flex min-h-10 items-center px-2 py-2 hover:text-coral">Vitrine</a>
+        <a href="/sobre" class="inline-flex min-h-10 items-center px-2 py-2 hover:text-coral">Sobre</a>
       </div>
     </div>
   </div>

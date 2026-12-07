@@ -12,19 +12,23 @@ test.describe('Vitrine Pública da Gatinha Arteira', () => {
     const logo = page.locator('header img[src="/images/logo-gatinha-arteira.jpg"]');
     await expect(logo).toBeVisible();
 
-    // Links de navegação e botão WhatsApp com +5575981885152
+    // Links de navegação e botão WhatsApp com +5575981885152 e ícone próprio SVG
     await expect(page.locator('header a[href="/#vitrine"]')).toBeVisible();
     await expect(page.locator('header a[href="/sobre"]')).toBeVisible();
     const headerWa = page.locator('header a', { hasText: 'Fale conosco' });
     await expect(headerWa).toHaveAttribute('href', /wa\.me\/5575981885152/);
+    await expect(headerWa.locator('svg')).toHaveAttribute('viewBox', '0 0 24 24');
 
-    // Hero e seções principais
+    // Hero e seções principais (inclui processo real de papel plastificado, espiral e velcro)
     await expect(page.locator('main h1')).toContainText('colar, descolar');
     await expect(page.getByText('Como funciona a encomenda')).toBeVisible();
+    await expect(page.getByText(/papel fotográfico plastificado/i)).toBeVisible();
     await expect(page.getByText('Por que livros interativos?')).toBeVisible();
     await expect(page.getByText(/coordenação motora e da imaginação/i)).toBeVisible();
 
-    // Créditos no rodapé para GitHub
+    // Ícones WhatsApp e Instagram reais e créditos no rodapé para GitHub
+    const footerIg = page.locator('footer a', { hasText: /@gatinha_arteira/ });
+    await expect(footerIg.locator('svg')).toHaveAttribute('viewBox', '0 0 24 24');
     const githubLink = page.locator('footer a[href="https://github.com/Barrel-R"]');
     await expect(githubLink).toHaveText('Henrique Barrel');
   });
@@ -46,17 +50,25 @@ test.describe('Vitrine Pública da Gatinha Arteira', () => {
     await expect(searchInput).toHaveValue('');
     await expect(page.locator('[data-book-card]:not(.hidden)')).toHaveCount(3);
 
-    // Filtrar pela categoria Barbie
-    await page.locator('[data-filter-btn][data-filter="barbie"]').click();
+    // Filtrar pela categoria Barbie (com aria-pressed e contador live)
+    const barbieFilter = page.locator('[data-filter-btn][data-filter="barbie"]');
+    await barbieFilter.click();
+    await expect(barbieFilter).toHaveAttribute('aria-pressed', 'true');
     const visibleAfterFilter = page.locator('[data-book-card]:not(.hidden)');
     await expect(visibleAfterFilter).toHaveCount(1);
     await expect(visibleAfterFilter).toContainText('Barbie');
     await expect(visibleAfterFilter).toHaveClass(/animate-book-enter/);
+    await expect(page.locator('#catalog-results-status')).toContainText('1 livro encontrado');
 
-    // Busca sem resultado exibe estado vazio amigável
+    // Busca sem resultado exibe estado vazio com CTA WhatsApp e botão para resetar filtros
     await searchInput.fill('inexistente123');
     await expect(page.locator('#empty-filter-state')).toBeVisible();
-    await expect(page.locator('#empty-filter-state')).toContainText('inexistente123');
+    await expect(page.locator('#empty-filter-message')).toContainText('inexistente123');
+    await expect(page.locator('#empty-filter-whatsapp')).toHaveAttribute('href', /inexistente123/);
+
+    await page.locator('#empty-filter-reset').click();
+    await expect(page.locator('#empty-filter-state')).toBeHidden();
+    await expect(page.locator('[data-book-card]:not(.hidden)')).toHaveCount(3);
   });
 
   test('carrossel deslizante nos cards alterna fotos sem sair da página', async ({ page }) => {

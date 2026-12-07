@@ -1,11 +1,11 @@
 ---
 import ArrowLeft from '@lucide/astro/icons/arrow-left';
 import Heart from '@lucide/astro/icons/heart';
-import MessageCircle from '@lucide/astro/icons/message-circle';
 import Sparkles from '@lucide/astro/icons/sparkles';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import BookshelfHeader from '@/components/BookshelfHeader.astro';
 import BookshelfFooter from '@/components/BookshelfFooter.astro';
+import WhatsAppIcon from '@/components/icons/WhatsAppIcon.astro';
 import { buildWhatsAppUrl } from '@/lib/format';
 import { getSiteSettings } from '@/lib/supabase';
 
@@ -18,13 +18,13 @@ const paragraphs = settings.aboutText
 ---
 
 <BaseLayout
-  title={`${settings.aboutTitle} — ${settings.siteName}`}
+  title={`${settings.aboutTitle} | ${settings.siteName}`}
   description={paragraphs[0] || settings.tagline}
   image={settings.aboutImageUrl || settings.heroImageUrl}
 >
   <BookshelfHeader settings={settings} activePage="about" />
 
-  <main class="container mx-auto px-4 py-10 md:py-16">
+  <main id="main-content" class="container mx-auto px-4 py-10 md:py-16">
     <div class="mx-auto max-w-4xl">
       <a
         href="/"
@@ -64,9 +64,9 @@ const paragraphs = settings.aboutText
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex items-center gap-2 rounded-full border-2 border-coral/60 bg-white px-6 py-3 text-sm font-bold text-coral transition-colors hover:bg-coral/5"
+                  class="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-coral bg-white px-6 py-3 text-sm font-bold text-coral transition-colors hover:bg-coral/5"
                 >
-                  <MessageCircle class="h-4 w-4" />
+                  <WhatsAppIcon class="h-4 w-4 shrink-0" />
                   Falar pelo WhatsApp
                 </a>
               </div>

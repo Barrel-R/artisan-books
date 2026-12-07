@@ -1,5 +1,5 @@
 ---
-import MessageCircle from '@lucide/astro/icons/message-circle';
+import WhatsAppIcon from '@/components/icons/WhatsAppIcon.astro';
 import { buildWhatsAppUrl } from '@/lib/format';
 import type { SiteSettings } from '@/types/book';
 
@@ -12,26 +12,28 @@ const { settings, activePage = 'home' } = Astro.props;
 const contactUrl = buildWhatsAppUrl(settings.whatsappNumber, settings.defaultOrderMessage);
 
 const navLinkClass = (isCurrent: boolean) =>
-  `rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+  `inline-flex min-h-10 items-center rounded-full px-2.5 py-2 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm ${
     isCurrent ? 'bg-butter/60 text-cocoa' : 'text-cocoa-muted hover:bg-butter/35 hover:text-cocoa'
   }`;
 ---
 
 <header class="sticky top-0 z-30 border-b border-stitch/50 bg-cream/95 backdrop-blur">
-  <div class="container mx-auto flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
-    <a href="/" class="flex items-center gap-2.5 transition-transform duration-200 hover:scale-[1.02]">
+  <div class="container mx-auto flex items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-4 sm:py-3.5">
+    <a href="/" class="flex min-w-0 items-center gap-2 transition-transform duration-200 hover:scale-[1.02] sm:gap-2.5">
       <img
         src="/images/logo-gatinha-arteira.jpg"
         alt={`Logo ${settings.siteName}`}
-        class="h-10 w-10 rounded-full object-cover ring-2 ring-butter shadow-xs"
+        width="40"
+        height="40"
+        class="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-butter shadow-xs sm:h-10 sm:w-10"
       />
-      <span class="text-xl heading-600 text-coral md:text-2xl">
+      <span class="truncate text-base heading-600 text-coral sm:text-xl md:text-2xl">
         {settings.siteName}
       </span>
     </a>
 
-    <div class="flex items-center gap-2 sm:gap-5">
-      <nav aria-label="Navegação principal" class="flex items-center gap-1 sm:gap-2">
+    <div class="flex shrink-0 items-center gap-1 sm:gap-4">
+      <nav aria-label="Navegação principal" class="flex items-center gap-0.5 sm:gap-2">
         <a href="/#vitrine" class={navLinkClass(activePage === 'home')}>Vitrine</a>
         <a href="/sobre" class={navLinkClass(activePage === 'about')}>Sobre</a>
       </nav>
@@ -40,9 +42,9 @@ const navLinkClass = (isCurrent: boolean) =>
         href={contactUrl}
         target="_blank"
         rel="noopener noreferrer"
-        class="inline-flex items-center gap-1.5 rounded-full bg-mint px-4 py-2 text-xs font-bold text-mint-dark shadow-xs transition-all hover:brightness-95 sm:px-5 sm:text-sm"
+        class="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-mint px-3 py-2 text-xs font-bold text-mint-dark shadow-xs transition-all hover:brightness-95 sm:px-5 sm:text-sm"
       >
-        <MessageCircle class="h-4 w-4" />
+        <WhatsAppIcon class="h-4 w-4 shrink-0" />
         Fale conosco
       </a>
     </div>

@@ -10,8 +10,8 @@ interface Props {
 
 const {
   title,
-  description = 'Livros artesanais feitos à mão para mentes curiosas — Gatinha Arteira.',
-  image = '/images/book-placeholder.svg',
+  description = 'Livros artesanais feitos à mão para mentes curiosas, por Gatinha Arteira.',
+  image = '/images/logo-gatinha-arteira.jpg',
 } = Astro.props;
 
 const resolvedImage = image.startsWith('http')
@@ -45,15 +45,21 @@ const resolvedImage = image.startsWith('http')
     <link rel="icon" type="image/jpeg" href="/images/logo-gatinha-arteira.jpg" />
 
     <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.bunny.net" />
+    <link rel="preconnect" href="https://fonts.bunny.net" crossorigin="anonymous" />
     <link
-      href="https://fonts.bunny.net/css?family=raleway:300,400,500,600|cherry-swash:400|fredoka:400,500,600,700"
+      href="https://fonts.bunny.net/css?family=raleway:400,500,600,700|cherry-swash:400|fredoka:400,500,600,700&display=swap"
       rel="stylesheet"
     />
 
     <ClientRouter />
   </head>
   <body class="min-h-screen bg-cream text-cocoa antialiased">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-coral focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-white focus:shadow-lg"
+    >
+      Pular para o conteúdo principal
+    </a>
     <slot />
   </body>
 </html>

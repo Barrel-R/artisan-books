@@ -12,7 +12,7 @@
   --color-base-300: #f3ece2;
   --color-base-content: #3d261c;
 
-  --color-primary: #e56b6f;
+  --color-primary: #c9464b;
   --color-primary-content: #ffffff;
   --color-secondary: #fde08d;
   --color-secondary-content: #3d261c;
@@ -41,8 +41,8 @@
   --color-cream: #fffbf5;
   --color-cocoa: #3d261c;
   --color-cocoa-muted: #6b5a50;
-  --color-coral: #e56b6f;
-  --color-coral-dark: #d45a5e;
+  --color-coral: #c9464b;
+  --color-coral-dark: #b3383d;
   --color-butter: #fde08d;
   --color-mint: #c3ecd9;
   --color-mint-dark: #14533c;
@@ -71,6 +71,17 @@
     font-family: var(--font-body);
     background-color: var(--color-cream);
     color: var(--color-cocoa);
+    caret-color: var(--color-coral);
+  }
+
+  ::selection {
+    background-color: var(--color-butter);
+    color: var(--color-cocoa);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-coral);
+    outline-offset: 2px;
   }
 
   select,
@@ -137,7 +148,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .animate-book-enter {
     animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
   }
 }
