@@ -1,0 +1,151 @@
+---
+import '@/styles/global.css';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+---
+
+<!doctype html>
+<html lang="pt-BR" data-theme="gatinha">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Entrar — Painel Gatinha Arteira</title>
+
+    <link rel="icon" type="image/jpeg" href="/images/logo-gatinha-arteira.jpg" />
+
+    <link rel="preconnect" href="https://fonts.bunny.net" />
+    <link
+      href="https://fonts.bunny.net/css?family=raleway:400,500,600,700|fredoka:400,500,600,700"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="flex min-h-screen items-center justify-center bg-cream px-4 py-12 text-cocoa antialiased">
+    <div id="admin-toast-container" class="toast toast-top toast-end z-50"></div>
+    <div class="w-full max-w-md rounded-[32px] bg-white p-2.5 shadow-lg">
+      <div class="rounded-[24px] border-2 border-dashed border-stitch p-7">
+        <div class="mb-6 text-center">
+          <img
+            src="/images/logo-gatinha-arteira.jpg"
+            alt="Logo Gatinha Arteira"
+            class="mx-auto mb-3 h-16 w-16 rounded-full object-cover ring-2 ring-butter shadow-sm"
+          />
+          <h1 class="text-2xl heading-600 text-coral">Gatinha Arteira</h1>
+          <p class="mt-1 text-sm body-500 text-cocoa-muted">Entre para gerenciar seus livros e fotos</p>
+        </div>
+
+        <div
+          id="login-error"
+          role="alert"
+          class="mb-4 hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+        ></div>
+
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label for="email" class="mb-1.5 block text-sm font-bold text-cocoa">E-mail</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              autocomplete="email"
+              placeholder="seu@email.com"
+              class="input input-bordered w-full rounded-xl bg-cream/60 text-sm text-cocoa focus:border-coral focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="password" class="mb-1.5 block text-sm font-bold text-cocoa">Senha</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="••••••••"
+              class="input input-bordered w-full rounded-xl bg-cream/60 text-sm text-cocoa focus:border-coral focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <button
+            id="login-submit"
+            type="submit"
+            class="btn btn-primary w-full rounded-full font-bold"
+          >
+            Entrar no painel
+          </button>
+        </form>
+
+        <div class="mt-6 border-t border-stitch/50 pt-4 text-center">
+          <a
+            href="/"
+            class="inline-flex items-center gap-1.5 text-xs font-bold text-cocoa-muted transition-colors hover:text-coral"
+          >
+            <ArrowLeft class="h-3.5 w-3.5" />
+            Voltar para a vitrine da loja
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      import { flushQueuedToast } from '@/lib/adminClient';
+      import { supabase } from '@/lib/supabase';
+
+      flushQueuedToast();
+
+      const form = document.getElementById('login-form') as HTMLFormElement | null;
+      const errorBox = document.getElementById('login-error');
+      const submitBtn = document.getElementById('login-submit') as HTMLButtonElement | null;
+
+      function showError(msg: string) {
+        if (!errorBox) return;
+        errorBox.textContent = msg;
+        errorBox.classList.remove('hidden');
+      }
+
+      async function checkExistingSession() {
+        if (!supabase) {
+          showError(
+            'Supabase não configurado no arquivo .env. Preencha PUBLIC_SUPABASE_URL e PUBLIC_SUPABASE_ANON_KEY.'
+          );
+          if (submitBtn) submitBtn.disabled = true;
+          return;
+        }
+        const { data } = await supabase.auth.getSession();
+        if (data.session) {
+          window.location.href = '/admin';
+        }
+      }
+
+      checkExistingSession();
+
+      form?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!supabase) return;
+
+        errorBox?.classList.add('hidden');
+        const formData = new FormData(form);
+        const email = String(formData.get('email') || '').trim();
+        const password = String(formData.get('password') || '');
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Entrando...';
+        }
+
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+        if (error) {
+          showError('E-mail ou senha incorretos. Confira seus dados e tente novamente.');
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Entrar no painel';
+          }
+          return;
+        }
+
+        window.location.href = '/admin';
+      });
+    </script>
+  </body>
+</html>

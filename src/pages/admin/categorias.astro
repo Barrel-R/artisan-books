@@ -1,0 +1,297 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { getCategories, isSupabaseConfigured } from '@/lib/supabase';
+import Pencil from '@lucide/astro/icons/pencil';
+import Plus from '@lucide/astro/icons/plus';
+import Trash from '@lucide/astro/icons/trash';
+
+const categories = isSupabaseConfigured ? await getCategories() : [];
+---
+
+<AdminLayout title="Categorias" activeNav="categories">
+  <div class="mx-auto max-w-2xl">
+    <div class="mb-8">
+      <h1 class="text-2xl heading-700 text-cocoa md:text-3xl">Categorias</h1>
+      <p class="mt-1 text-sm body-500 text-cocoa-muted">
+        Crie ou renomeie categorias (como "Sonic", "Barbie" ou "Princesas") para organizar os filtros da loja.
+      </p>
+    </div>
+
+    <div class="mb-6 rounded-3xl border border-stitch/70 bg-white p-6 shadow-xs">
+      <form id="category-form" class="flex flex-col gap-3 sm:flex-row">
+        <input
+          id="category-name"
+          name="name"
+          type="text"
+          required
+          maxlength="60"
+          placeholder="Nome da nova categoria (ex: Sensoriais)"
+          class="input input-bordered flex-1 rounded-xl bg-cream/60 text-sm text-cocoa focus:border-coral focus:bg-white focus:outline-none"
+        />
+        <button
+          id="category-submit"
+          type="submit"
+          class="btn btn-primary rounded-full font-bold"
+        >
+          <Plus class="h-4 w-4" />
+          Adicionar
+        </button>
+      </form>
+    </div>
+
+    <div class="rounded-3xl border border-stitch/70 bg-white p-6 shadow-xs">
+      <h2 class="mb-4 text-base heading-600 text-cocoa">Categorias cadastradas</h2>
+
+      <p
+        id="categories-empty"
+        class={`${categories.length > 0 ? 'hidden' : ''} rounded-2xl border border-dashed border-stitch bg-cream py-8 text-center text-sm text-cocoa-muted`}
+      >
+        Nenhuma categoria cadastrada ainda. Adicione a primeira acima!
+      </p>
+
+      <ul id="categories-list" class="divide-y divide-stitch/40">
+        {categories.map((cat) => (
+          <li data-category-item={cat.id} class="flex items-center justify-between gap-3 py-2.5">
+            <input
+              type="text"
+              readonly
+              maxlength="60"
+              value={cat.name}
+              data-category-input={cat.id}
+              data-original-name={cat.name}
+              aria-label={`Nome da categoria ${cat.name}`}
+              class="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2.5 py-1.5 text-sm font-bold text-cocoa outline-none transition-colors read-only:cursor-default focus:border-coral focus:bg-white"
+            />
+            <div class="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                data-edit-category={cat.id}
+                title={`Renomear ${cat.name}`}
+                aria-label={`Renomear ${cat.name}`}
+                class="inline-flex cursor-pointer items-center gap-1 rounded-full bg-cream px-3 py-1.5 text-xs font-bold text-cocoa transition-colors hover:bg-butter/60"
+              >
+                <Pencil class="h-3.5 w-3.5" />
+                Editar
+              </button>
+              <button
+                type="button"
+                data-delete-category={cat.id}
+                data-category-name={cat.name}
+                class="inline-flex cursor-pointer items-center gap-1 rounded-full bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-100"
+              >
+                <Trash class="h-3.5 w-3.5" />
+                Excluir
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</AdminLayout>
+
+<script>
+  import { confirmDialog, showToast } from '@/lib/adminClient';
+  import { slugify, supabase } from '@/lib/supabase';
+
+  const form = document.getElementById('category-form') as HTMLFormElement | null;
+  const input = document.getElementById('category-name') as HTMLInputElement | null;
+  const submitBtn = document.getElementById('category-submit') as HTMLButtonElement | null;
+  const list = document.getElementById('categories-list');
+  const emptyBox = document.getElementById('categories-empty');
+
+  function updateEmptyState() {
+    if (!list || !emptyBox) return;
+    const count = list.querySelectorAll('[data-category-item]').length;
+    emptyBox.classList.toggle('hidden', count > 0);
+  }
+
+  function bindCategoryRow(li: HTMLElement) {
+    const id = li.dataset.categoryItem;
+    const nameInput = li.querySelector<HTMLInputElement>('[data-category-input]');
+    const editBtn = li.querySelector<HTMLButtonElement>('[data-edit-category]');
+    const delBtn = li.querySelector<HTMLButtonElement>('[data-delete-category]');
+
+    if (!id || !nameInput || !editBtn || !delBtn) return;
+
+    let isSaving = false;
+
+    const finishEditing = async (commit: boolean) => {
+      if (nameInput.readOnly || isSaving) return;
+
+      const originalName = nameInput.dataset.originalName || '';
+      const nextName = nameInput.value.trim();
+
+      if (!commit || !nextName || nextName === originalName) {
+        nameInput.value = originalName;
+        nameInput.readOnly = true;
+        nameInput.classList.remove('border-coral', 'bg-white');
+        nameInput.classList.add('border-transparent', 'bg-transparent');
+        if (commit && !nextName) {
+          showToast('O nome da categoria não pode ficar vazio.', 'error');
+        }
+        return;
+      }
+
+      if (!supabase) return;
+      isSaving = true;
+      const nextSlug = slugify(nextName) || `categoria-${Date.now()}`;
+
+      const { error } = await supabase
+        .from('categories')
+        .update({ name: nextName, slug: nextSlug })
+        .eq('id', id);
+
+      isSaving = false;
+
+      if (error) {
+        nameInput.value = originalName;
+        showToast('Erro ao renomear categoria. Verifique se já existe outra com esse nome.', 'error');
+      } else {
+        nameInput.setAttribute('value', nextName);
+        nameInput.setAttribute('aria-label', `Nome da categoria ${nextName}`);
+        nameInput.dataset.originalName = nextName;
+        delBtn.dataset.categoryName = nextName;
+        editBtn.title = `Renomear ${nextName}`;
+        editBtn.setAttribute('aria-label', `Renomear ${nextName}`);
+        showToast(`Categoria renomeada para "${nextName}"!`, 'success');
+      }
+
+      nameInput.readOnly = true;
+      nameInput.classList.remove('border-coral', 'bg-white');
+      nameInput.classList.add('border-transparent', 'bg-transparent');
+    };
+
+    editBtn.addEventListener('click', () => {
+      if (!nameInput.readOnly) {
+        void finishEditing(true);
+        return;
+      }
+      nameInput.readOnly = false;
+      nameInput.classList.remove('border-transparent', 'bg-transparent');
+      nameInput.classList.add('border-coral', 'bg-white');
+      nameInput.focus();
+      nameInput.select();
+    });
+
+    nameInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        void finishEditing(true);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        void finishEditing(false);
+      }
+    });
+
+    nameInput.addEventListener('blur', () => {
+      if (!nameInput.readOnly) {
+        void finishEditing(true);
+      }
+    });
+
+    delBtn.addEventListener('click', async () => {
+      if (!supabase) return;
+      const name = delBtn.dataset.categoryName || 'esta categoria';
+
+      const confirmed = await confirmDialog({
+        title: 'Excluir categoria',
+        message: `Deseja excluir a categoria "${name}"? Os livros não serão apagados.`,
+        confirmLabel: 'Sim, excluir',
+        danger: true,
+      });
+      if (!confirmed) return;
+
+      delBtn.disabled = true;
+      const { error } = await supabase.from('categories').delete().eq('id', id);
+
+      if (error) {
+        showToast('Erro ao excluir categoria.', 'error');
+        delBtn.disabled = false;
+        return;
+      }
+
+      li.remove();
+      updateEmptyState();
+      showToast(`Categoria "${name}" removida.`, 'success');
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-category-item]').forEach(bindCategoryRow);
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!supabase || !input) return;
+
+    const name = input.value.trim();
+    if (!name) return;
+
+    const slug = slugify(name) || `categoria-${Date.now()}`;
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+    }
+
+    const { data, error } = await supabase
+      .from('categories')
+      .insert({ name, slug })
+      .select('id, name, slug')
+      .single();
+
+    if (submitBtn) {
+      submitBtn.disabled = false;
+    }
+
+    if (error || !data) {
+      showToast('Já existe uma categoria com esse nome ou houve erro ao salvar.', 'error');
+      return;
+    }
+
+    input.value = '';
+    showToast(`Categoria "${data.name}" adicionada!`, 'success');
+
+    if (list) {
+      const li = document.createElement('li');
+      li.dataset.categoryItem = data.id;
+      li.className = 'flex items-center justify-between gap-3 py-2.5';
+
+      const nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.readOnly = true;
+      nameInput.maxLength = 60;
+      nameInput.value = data.name;
+      nameInput.setAttribute('value', data.name);
+      nameInput.dataset.categoryInput = data.id;
+      nameInput.dataset.originalName = data.name;
+      nameInput.setAttribute('aria-label', `Nome da categoria ${data.name}`);
+      nameInput.className =
+        'min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2.5 py-1.5 text-sm font-bold text-cocoa outline-none transition-colors read-only:cursor-default focus:border-coral focus:bg-white';
+
+      const actionsDiv = document.createElement('div');
+      actionsDiv.className = 'flex shrink-0 items-center gap-1.5';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.dataset.editCategory = data.id;
+      editBtn.title = `Renomear ${data.name}`;
+      editBtn.setAttribute('aria-label', `Renomear ${data.name}`);
+      editBtn.className =
+        'inline-flex cursor-pointer items-center gap-1 rounded-full bg-cream px-3 py-1.5 text-xs font-bold text-cocoa transition-colors hover:bg-butter/60';
+      editBtn.textContent = 'Editar';
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.dataset.deleteCategory = data.id;
+      delBtn.dataset.categoryName = data.name;
+      delBtn.className =
+        'inline-flex cursor-pointer items-center gap-1 rounded-full bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-100';
+      delBtn.textContent = 'Excluir';
+
+      actionsDiv.append(editBtn, delBtn);
+      li.append(nameInput, actionsDiv);
+      bindCategoryRow(li);
+      list.appendChild(li);
+      updateEmptyState();
+    }
+  });
+</script>

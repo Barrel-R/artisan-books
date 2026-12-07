@@ -1,0 +1,11 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import BookForm from '@/components/admin/BookForm.astro';
+import { getCategories, isSupabaseConfigured } from '@/lib/supabase';
+
+const categories = isSupabaseConfigured ? await getCategories() : [];
+---
+
+<AdminLayout title="Novo Livro" activeNav="books">
+  <BookForm categories={categories} />
+</AdminLayout>

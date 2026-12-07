@@ -1,0 +1,755 @@
+---
+import type { Book, Category } from '@/types/book';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import ImageIcon from '@lucide/astro/icons/image';
+import Plus from '@lucide/astro/icons/plus';
+import Save from '@lucide/astro/icons/save';
+import Upload from '@lucide/astro/icons/upload';
+import VideoIcon from '@lucide/astro/icons/video';
+
+interface Props {
+  book?: Book;
+  categories: Category[];
+}
+
+const { book, categories } = Astro.props;
+const isEditing = Boolean(book);
+
+const selectedCategoryIds = new Set(book?.categories.map((c) => c.id) ?? []);
+
+const colorOptions = [
+  { value: 'blue-100', label: 'Azul clarinho', swatchClass: 'bg-blue-100' },
+  { value: 'blue-200', label: 'Azul céu', swatchClass: 'bg-blue-200' },
+  { value: 'pink-100', label: 'Rosa clarinho', swatchClass: 'bg-pink-100' },
+  { value: 'pink-200', label: 'Rosa pastel', swatchClass: 'bg-pink-200' },
+  { value: 'purple-100', label: 'Lilás suave', swatchClass: 'bg-purple-100' },
+  { value: 'amber-100', label: 'Amarelinho', swatchClass: 'bg-amber-100' },
+];
+
+const initialGallery = (book?.gallery ?? []).map((img) => ({
+  url: img.url,
+  caption: img.caption || '',
+}));
+
+const initialVideos = (book?.videos ?? []).map((vid) => ({
+  url: vid.url,
+  title: vid.title || '',
+}));
+---
+
+<div class="mx-auto max-w-4xl">
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <a
+        href="/admin"
+        class="mb-2 inline-flex items-center gap-1.5 text-xs font-bold text-cocoa-muted hover:text-coral"
+      >
+        <ArrowLeft class="h-3.5 w-3.5" />
+        Voltar para Meus Livros
+      </a>
+      <h1 class="text-2xl heading-700 text-cocoa md:text-3xl">
+        {isEditing ? `Editar: ${book?.title}` : 'Cadastrar Novo Livro'}
+      </h1>
+    </div>
+  </div>
+
+  <form
+    id="book-editor-form"
+    data-book-id={book?.id || ''}
+    data-initial-title={book?.title || ''}
+    data-initial-slug={book?.slug || ''}
+    data-initial-categories={JSON.stringify(Array.from(selectedCategoryIds))}
+    data-initial-cover={book?.coverImage.url || ''}
+    data-initial-gallery={JSON.stringify(initialGallery)}
+    data-initial-videos={JSON.stringify(initialVideos)}
+    class="space-y-8"
+  >
+    <!-- Bloco 1: Sobre o Livro -->
+    <section class="rounded-3xl border border-stitch/70 bg-white p-6 shadow-xs md:p-8">
+      <h2 class="mb-5 text-lg heading-600 text-cocoa">1. Sobre o Livro</h2>
+
+      <div class="space-y-5">
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div class="md:col-span-2">
+            <label for="title" class="mb-1.5 block text-sm font-semibold text-slate-700">
+              Título do livro <span class="text-pink-500">*</span>
+            </label>
+            <input
+              id="title"
+              name="title"
+              type="text"
+              required
+              maxlength="100"
+              value={book?.title || ''}
+              placeholder="Ex: Amigos da Floresta"
+              class="input input-bordered w-full rounded-xl bg-cream/60 text-sm text-cocoa focus:border-coral focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="price" class="mb-1.5 block text-sm font-bold text-cocoa">
+              Preço (R$) <span class="text-coral">*</span>
+            </label>
+            <input
+              id="price"
+              name="price"
+              type="text"
+              inputmode="decimal"
+              required
+              value={book ? book.price.toFixed(2).replace('.', ',') : ''}
+              placeholder="129,90"
+              class="input input-bordered w-full rounded-xl bg-cream/60 text-sm text-cocoa focus:border-coral focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="short_description" class="mb-1.5 block text-sm font-bold text-cocoa">
+            Resumo curto (aparece no card da vitrine) <span class="text-coral">*</span>
+          </label>
+          <textarea
+            id="short_description"
+            name="short_description"
+            rows="2"
+            required
+            maxlength="250"
+            placeholder="Uma frase encantadora explicando o livro em poucas palavras..."
+            class="textarea textarea-bordered w-full rounded-xl bg-cream/60 text-sm text-cocoa focus:border-coral focus:bg-white focus:outline-none"
+          >{book?.shortDescription || ''}</textarea>
+        </div>
+
+        <div>
+          <label for="long_description" class="mb-1.5 block text-sm font-bold text-cocoa">
+            Descrição completa (aparece quando o cliente abre o livro)
+          </label>
+          <textarea
+            id="long_description"
+            name="long_description"
+            rows="4"
+            placeholder="Conte os detalhes da história, atividades táteis e aprendizados que o livro oferece..."
+            class="textarea textarea-bordered w-full rounded-xl bg-cream/60 text-sm text-cocoa focus:border-coral focus:bg-white focus:outline-none"
+          >{book?.longDescription || ''}</textarea>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label class="flex cursor-pointer items-center gap-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 transition-colors hover:bg-emerald-50">
+            <input
+              id="is_available"
+              name="is_available"
+              type="checkbox"
+              checked={book?.isAvailable ?? true}
+              class="toggle toggle-success"
+            />
+            <div>
+              <span class="block text-sm font-bold text-cocoa">Livro disponível para venda</span>
+              <span class="block text-xs text-cocoa-muted">
+                Desative para exibir como "Esgotado" na vitrine mesmo se houver estoque.
+              </span>
+            </div>
+          </label>
+
+          <div class="rounded-2xl border border-stitch/70 bg-cream/60 p-4">
+            <label for="stock_quantity" class="mb-1 block text-sm font-bold text-cocoa">
+              Quantidade em estoque
+            </label>
+            <input
+              id="stock_quantity"
+              name="stock_quantity"
+              type="number"
+              min="0"
+              required
+              value={book?.stockQuantity ?? 5}
+              class="input input-bordered input-sm w-full rounded-xl bg-white font-semibold text-cocoa focus:border-coral focus:outline-none"
+            />
+            <p class="mt-1 text-[11px] text-cocoa-muted">Se chegar em 0, aparece como "Esgotado" na vitrine.</p>
+          </div>
+        </div>
+
+        <label class="flex cursor-pointer items-center gap-3.5 rounded-2xl border border-pink-100 bg-pink-50/50 p-4 transition-colors hover:bg-pink-50">
+          <input
+            id="featured"
+            name="featured"
+            type="checkbox"
+            checked={book?.featured ?? false}
+            class="toggle toggle-primary"
+          />
+          <div>
+            <span class="block text-sm font-bold text-cocoa">Marcar como Novidade</span>
+            <span class="block text-xs text-cocoa-muted">
+              Exibe o selo "Novidade" na foto e inclui este livro na aba de novidades da loja.
+            </span>
+          </div>
+        </label>
+
+        <div>
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-sm font-semibold text-slate-700">Categorias</span>
+            <a href="/admin/categorias" class="text-xs font-semibold text-blue-500 hover:underline">
+              Gerenciar categorias
+            </a>
+          </div>
+
+          {
+            categories.length === 0 ? (
+              <p class="rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-500">
+                Nenhuma categoria criada ainda. Você pode criar em{' '}
+                <a href="/admin/categorias" class="font-semibold text-blue-600 underline">
+                  Categorias
+                </a>
+                .
+              </p>
+            ) : (
+              <div class="flex flex-wrap gap-2.5">
+                {categories.map((cat) => (
+                  <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-stitch bg-cream px-3.5 py-1.5 text-xs font-bold text-cocoa transition-colors has-[:checked]:border-coral has-[:checked]:bg-coral/10 has-[:checked]:text-coral">
+                    <input
+                      type="checkbox"
+                      name="categories"
+                      value={cat.id}
+                      checked={selectedCategoryIds.has(cat.id)}
+                      class="checkbox checkbox-primary checkbox-xs"
+                    />
+                    {cat.name}
+                  </label>
+                ))}
+              </div>
+            )
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Bloco 2: Detalhes e Cor do Card -->
+    <section class="rounded-3xl border border-stitch/70 bg-white p-6 shadow-xs md:p-8">
+      <h2 class="mb-5 text-lg heading-600 text-cocoa">2. Detalhes e Cor do Card</h2>
+
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3">
+        <div>
+          <label for="age_range" class="mb-1.5 block text-sm font-bold text-cocoa">
+            Faixa etária <span class="text-coral">*</span>
+          </label>
+          <input
+            id="age_range"
+            name="age_range"
+            type="text"
+            required
+            value={book?.ageRange || ''}
+            placeholder="Ex: 3-6 anos"
+            class="input input-bordered w-full rounded-xl bg-cream/60 text-sm text-cocoa focus:border-coral focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="page_count" class="mb-1.5 block text-sm font-bold text-cocoa">
+            Número de páginas <span class="text-coral">*</span>
+          </label>
+          <input
+            id="page_count"
+            name="page_count"
+            type="number"
+            min="1"
+            required
+            value={book?.pageCount || ''}
+            placeholder="Ex: 12"
+            class="input input-bordered w-full rounded-xl bg-cream/60 text-sm text-cocoa focus:border-coral focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="manufacturing_time" class="mb-1.5 block text-sm font-bold text-cocoa">
+            Prazo de confecção
+          </label>
+          <input
+            id="manufacturing_time"
+            name="manufacturing_time"
+            type="text"
+            value={book?.manufacturingTime || ''}
+            placeholder="Ex: 10 a 15 dias úteis"
+            class="input input-bordered w-full rounded-xl bg-cream/60 text-sm text-cocoa focus:border-coral focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="dimensions" class="mb-1.5 block text-sm font-bold text-cocoa">Dimensões</label>
+          <input
+            id="dimensions"
+            name="dimensions"
+            type="text"
+            value={book?.dimensions || ''}
+            placeholder="Ex: 22 x 22 cm"
+            class="input input-bordered w-full rounded-xl bg-cream/60 text-sm text-cocoa focus:border-coral focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div class="sm:col-span-2">
+          <label for="materials" class="mb-1.5 block text-sm font-bold text-cocoa">Materiais utilizados</label>
+          <input
+            id="materials"
+            name="materials"
+            type="text"
+            value={book?.materials || ''}
+            placeholder="Ex: Feltro antialérgico, algodão orgânico e costura reforçada"
+            class="input input-bordered w-full rounded-xl bg-cream/60 text-sm text-cocoa focus:border-coral focus:bg-white focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <div class="mt-6">
+        <span class="mb-2.5 block text-sm font-semibold text-slate-700">Cor pastel do fundo do card</span>
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
+          {colorOptions.map((option) => (
+            <label class="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-slate-100 p-3 text-center transition-all has-[:checked]:border-pink-400 has-[:checked]:bg-pink-50/40">
+              <input
+                type="radio"
+                name="card_color"
+                value={option.value}
+                checked={(book?.cardColor || 'blue-100') === option.value}
+                class="sr-only"
+              />
+              <span class={`h-8 w-8 rounded-full border border-white shadow-xs ${option.swatchClass}`}></span>
+              <span class="text-xs font-semibold text-slate-600">{option.label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- Bloco 3: Fotos e Vídeos -->
+    <section class="rounded-3xl border border-stitch/70 bg-white p-6 shadow-xs md:p-8">
+      <h2 class="mb-5 text-lg heading-600 text-cocoa">3. Fotos e Vídeos</h2>
+
+      <!-- Foto de Capa -->
+      <div class="mb-8">
+        <span class="mb-2 block text-sm font-semibold text-slate-700">
+          Foto de capa <span class="text-pink-500">*</span>
+        </span>
+        <div class="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+          <div class="h-36 w-44 overflow-hidden rounded-2xl border border-blue-100 bg-blue-50">
+            <img
+              id="cover-preview-img"
+              src={book?.coverImage.url || '/images/book-placeholder.svg'}
+              alt="Prévia da capa"
+              class="h-full w-full object-cover"
+            />
+          </div>
+
+          <div>
+            <label
+              for="cover-file-input"
+              class="inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 border-dashed border-pink-300 bg-pink-50/60 px-4 py-2.5 text-sm font-semibold text-pink-600 transition-colors hover:bg-pink-100/70"
+            >
+              <Upload class="h-4 w-4" />
+              {isEditing ? 'Trocar foto de capa' : 'Escolher foto de capa'}
+            </label>
+            <input id="cover-file-input" type="file" accept="image/*" class="sr-only" />
+            <p class="mt-2 text-xs text-slate-400">Formatos JPG, PNG ou WebP.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Galeria de Fotos -->
+      <div class="mb-8 border-t border-slate-100 pt-6">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="block text-sm font-semibold text-slate-700">Galeria de fotos das páginas (opcional)</span>
+            <span class="text-xs text-slate-400">Mostre o livro aberto e os detalhes em feltro.</span>
+          </div>
+
+          <label
+            for="gallery-files-input"
+            class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-600 transition-colors hover:bg-blue-100"
+          >
+            <ImageIcon class="h-4 w-4" />
+            + Adicionar fotos
+          </label>
+          <input id="gallery-files-input" type="file" accept="image/*" multiple class="sr-only" />
+        </div>
+
+        <div id="gallery-items-grid" class="grid grid-cols-2 gap-3 sm:grid-cols-4"></div>
+      </div>
+
+      <!-- Vídeos -->
+      <div class="border-t border-slate-100 pt-6">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="block text-sm font-semibold text-slate-700">Vídeos do livro (opcional)</span>
+            <span class="text-xs text-slate-400">Envie um vídeo curto MP4 ou cole um link do YouTube/Instagram.</span>
+          </div>
+
+          <label
+            for="video-files-input"
+            class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-600 transition-colors hover:bg-blue-100"
+          >
+            <VideoIcon class="h-4 w-4" />
+            + Enviar vídeo MP4
+          </label>
+          <input id="video-files-input" type="file" accept="video/mp4,video/quicktime" multiple class="sr-only" />
+        </div>
+
+        <div class="mb-4 flex flex-col gap-2 sm:flex-row">
+          <input
+            id="external-video-url"
+            type="url"
+            placeholder="Ou cole o link do vídeo (YouTube / Instagram)"
+            class="input input-bordered flex-1 rounded-xl bg-cream/60 text-sm text-cocoa focus:border-coral focus:bg-white focus:outline-none"
+          />
+          <button
+            id="add-external-video-btn"
+            type="button"
+            class="btn btn-outline rounded-full border-stitch text-xs font-bold text-cocoa hover:border-coral hover:bg-butter/30"
+          >
+            <Plus class="h-4 w-4" />
+            Adicionar link
+          </button>
+        </div>
+
+        <ul id="videos-list" class="space-y-2"></ul>
+      </div>
+    </section>
+
+    <!-- Botões finais -->
+    <div class="flex flex-col-reverse items-center justify-end gap-3 sm:flex-row">
+      <a
+        href="/admin"
+        class="btn btn-ghost w-full rounded-full font-bold text-cocoa-muted sm:w-auto"
+      >
+        Cancelar
+      </a>
+
+      <button
+        id="book-submit-btn"
+        type="submit"
+        class="btn btn-primary w-full rounded-full px-8 font-bold shadow-sm sm:w-auto"
+      >
+        <Save class="h-4 w-4" />
+        {isEditing ? 'Salvar alterações' : 'Salvar e publicar livro'}
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  import { ensureUniqueSlug, queueToast, showToast, uploadMediaFile } from '@/lib/adminClient';
+  import { supabase } from '@/lib/supabase';
+
+  interface GalleryItem {
+    url: string;
+    caption: string;
+    file?: File;
+  }
+
+  interface VideoItem {
+    url: string;
+    title: string;
+    file?: File;
+  }
+
+  const form = document.getElementById('book-editor-form') as HTMLFormElement | null;
+  if (form) {
+    const bookId = form.dataset.bookId || undefined;
+    const initialTitle = form.dataset.initialTitle || '';
+    const initialSlug = form.dataset.initialSlug || '';
+    const initialCategoryIds: string[] = JSON.parse(form.dataset.initialCategories || '[]').sort();
+    const initialCoverUrl = form.dataset.initialCover || '';
+
+    const coverInput = document.getElementById('cover-file-input') as HTMLInputElement | null;
+    const coverPreview = document.getElementById('cover-preview-img') as HTMLImageElement | null;
+    const galleryInput = document.getElementById('gallery-files-input') as HTMLInputElement | null;
+    const galleryGrid = document.getElementById('gallery-items-grid');
+    const videoFilesInput = document.getElementById('video-files-input') as HTMLInputElement | null;
+    const externalVideoInput = document.getElementById('external-video-url') as HTMLInputElement | null;
+    const addExternalVideoBtn = document.getElementById('add-external-video-btn');
+    const videosList = document.getElementById('videos-list');
+    const submitBtn = document.getElementById('book-submit-btn') as HTMLButtonElement | null;
+
+    let selectedCoverFile: File | null = null;
+    let mediaDirty = false;
+    const galleryItems: GalleryItem[] = JSON.parse(form.dataset.initialGallery || '[]');
+    const videoItems: VideoItem[] = JSON.parse(form.dataset.initialVideos || '[]');
+
+    function renderGallery() {
+      if (!galleryGrid) return;
+      galleryGrid.innerHTML = '';
+
+      galleryItems.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = 'group relative overflow-hidden rounded-2xl border border-stitch/60 bg-cream';
+
+        const img = document.createElement('img');
+        img.src = item.url;
+        img.alt = item.caption || `Foto ${index + 1}`;
+        img.className = 'aspect-square w-full object-cover';
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.textContent = '×';
+        removeBtn.title = 'Remover foto';
+        removeBtn.className =
+          'btn btn-circle btn-xs absolute top-2 right-2 bg-white/95 text-rose-600 border-0 shadow-sm hover:bg-rose-50';
+        removeBtn.addEventListener('click', () => {
+          galleryItems.splice(index, 1);
+          mediaDirty = true;
+          renderGallery();
+        });
+
+        card.append(img, removeBtn);
+        galleryGrid.appendChild(card);
+      });
+    }
+
+    function renderVideos() {
+      if (!videosList) return;
+      videosList.innerHTML = '';
+
+      videoItems.forEach((item, index) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between gap-3 rounded-xl bg-cream px-4 py-2.5 text-xs';
+
+        const label = document.createElement('span');
+        label.className = 'truncate font-medium text-cocoa';
+        label.textContent = item.file ? `Vídeo: ${item.file.name}` : item.title || item.url;
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.textContent = 'Remover';
+        removeBtn.className = 'btn btn-ghost btn-xs text-rose-600';
+        removeBtn.addEventListener('click', () => {
+          videoItems.splice(index, 1);
+          mediaDirty = true;
+          renderVideos();
+        });
+
+        li.append(label, removeBtn);
+        videosList.appendChild(li);
+      });
+    }
+
+    renderGallery();
+    renderVideos();
+
+    coverInput?.addEventListener('change', () => {
+      const file = coverInput.files?.[0];
+      if (!file) return;
+      selectedCoverFile = file;
+      if (coverPreview) {
+        coverPreview.src = URL.createObjectURL(file);
+      }
+    });
+
+    galleryInput?.addEventListener('change', () => {
+      const files = Array.from(galleryInput.files ?? []);
+      if (files.length === 0) return;
+      mediaDirty = true;
+      files.forEach((file) => {
+        galleryItems.push({
+          url: URL.createObjectURL(file),
+          caption: '',
+          file,
+        });
+      });
+      galleryInput.value = '';
+      renderGallery();
+    });
+
+    videoFilesInput?.addEventListener('change', () => {
+      const files = Array.from(videoFilesInput.files ?? []);
+      if (files.length === 0) return;
+      mediaDirty = true;
+      files.forEach((file) => {
+        videoItems.push({
+          url: '',
+          title: file.name,
+          file,
+        });
+      });
+      videoFilesInput.value = '';
+      renderVideos();
+    });
+
+    addExternalVideoBtn?.addEventListener('click', () => {
+      const url = externalVideoInput?.value.trim() || '';
+      if (!url) return;
+      mediaDirty = true;
+      videoItems.push({ url, title: url });
+      if (externalVideoInput) externalVideoInput.value = '';
+      renderVideos();
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!supabase) {
+        showToast('Configure o Supabase no .env antes de salvar.', 'error');
+        return;
+      }
+
+      if (!selectedCoverFile && !initialCoverUrl) {
+        showToast('Escolha uma foto de capa para o livro.', 'error');
+        return;
+      }
+
+      const formData = new FormData(form);
+      const title = String(formData.get('title') || '').trim();
+      const shortDescription = String(formData.get('short_description') || '').trim();
+      const longDescription = String(formData.get('long_description') || '').trim();
+      const rawPrice = String(formData.get('price') || '0').replace(/\./g, '').replace(',', '.');
+      const price = Number.parseFloat(rawPrice);
+      const ageRange = String(formData.get('age_range') || '').trim();
+      const pageCount = Number.parseInt(String(formData.get('page_count') || '0'), 10);
+      const manufacturingTime = String(formData.get('manufacturing_time') || '').trim();
+      const dimensions = String(formData.get('dimensions') || '').trim();
+      const materials = String(formData.get('materials') || '').trim();
+      const cardColor = String(formData.get('card_color') || 'blue-100');
+      const featured = (document.getElementById('featured') as HTMLInputElement | null)?.checked ?? false;
+      const isAvailable = (document.getElementById('is_available') as HTMLInputElement | null)?.checked ?? true;
+      const stockQuantity = Math.max(
+        0,
+        Number.parseInt(String(formData.get('stock_quantity') || '0'), 10) || 0
+      );
+      const selectedCategories = formData.getAll('categories').map((v) => String(v));
+
+      if (!Number.isFinite(price) || price < 0) {
+        showToast('Informe um preço válido (ex: 129,90).', 'error');
+        return;
+      }
+
+      const hasNewUploads = Boolean(
+        selectedCoverFile ||
+          galleryItems.some((item) => Boolean(item.file)) ||
+          videoItems.some((item) => Boolean(item.file))
+      );
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = hasNewUploads ? 'Enviando fotos e salvando...' : 'Salvando...';
+      }
+
+      try {
+        const titleChanged = !bookId || title !== initialTitle || !initialSlug;
+
+        // 1. Uploads novos + geração de slug (somente se título mudou) em paralelo
+        const [coverUrl, slug, resolvedGalleryUrls, resolvedVideoUrls] = await Promise.all([
+          selectedCoverFile ? uploadMediaFile(selectedCoverFile, 'covers') : Promise.resolve(initialCoverUrl),
+          titleChanged ? ensureUniqueSlug(title, bookId) : Promise.resolve(initialSlug),
+          mediaDirty
+            ? Promise.all(galleryItems.map((item) => (item.file ? uploadMediaFile(item.file, 'gallery') : Promise.resolve(item.url))))
+            : Promise.resolve([] as string[]),
+          mediaDirty
+            ? Promise.all(videoItems.map((item) => (item.file ? uploadMediaFile(item.file, 'videos') : Promise.resolve(item.url))))
+            : Promise.resolve([] as string[]),
+        ]);
+
+        const bookPayload = {
+          title,
+          slug,
+          short_description: shortDescription,
+          long_description: longDescription || null,
+          price,
+          age_range: ageRange,
+          page_count: Number.isFinite(pageCount) ? pageCount : 0,
+          manufacturing_time: manufacturingTime || null,
+          dimensions: dimensions || null,
+          materials: materials || null,
+          card_color: cardColor,
+          featured,
+          is_available: isAvailable,
+          stock_quantity: stockQuantity,
+          cover_url: coverUrl,
+          cover_alt: `Capa do livro ${title}`,
+          updated_at: new Date().toISOString(),
+        };
+
+        let savedBookId = bookId;
+
+        if (bookId) {
+          const { error } = await supabase.from('books').update(bookPayload).eq('id', bookId);
+          if (error) throw error;
+        } else {
+          const { data, error } = await supabase
+            .from('books')
+            .insert(bookPayload)
+            .select('id')
+            .single();
+          if (error || !data) throw error || new Error('Erro ao criar livro.');
+          savedBookId = data.id;
+        }
+
+        const sortedSelectedCats = [...selectedCategories].sort();
+        const categoriesChanged = !bookId
+          ? selectedCategories.length > 0
+          : JSON.stringify(sortedSelectedCats) !== JSON.stringify(initialCategoryIds);
+
+        const shouldSyncMedia = !bookId
+          ? galleryItems.length > 0 || videoItems.length > 0
+          : mediaDirty;
+
+        // 2. Sincronizar apenas o que mudou, em paralelo
+        const syncTasks: PromiseLike<unknown>[] = [];
+
+        if (categoriesChanged && savedBookId) {
+          syncTasks.push(
+            (async () => {
+              if (bookId) {
+                await supabase!.from('book_categories').delete().eq('book_id', savedBookId);
+              }
+              if (selectedCategories.length > 0) {
+                const catRows = selectedCategories.map((categoryId) => ({
+                  book_id: savedBookId,
+                  category_id: categoryId,
+                }));
+                const { error: catError } = await supabase!.from('book_categories').insert(catRows);
+                if (catError) throw catError;
+              }
+            })()
+          );
+        }
+
+        if (shouldSyncMedia && savedBookId) {
+          syncTasks.push(
+            (async () => {
+              if (bookId) {
+                await supabase!.from('book_media').delete().eq('book_id', savedBookId);
+              }
+              const mediaRows = [
+                ...galleryItems.map((item, index) => ({
+                  book_id: savedBookId,
+                  type: 'image' as const,
+                  url: resolvedGalleryUrls[index] ?? item.url,
+                  caption: item.caption || null,
+                  sort_order: index,
+                })),
+                ...videoItems.map((item, index) => ({
+                  book_id: savedBookId,
+                  type: 'video' as const,
+                  url: resolvedVideoUrls[index] ?? item.url,
+                  caption: item.title || null,
+                  sort_order: index,
+                })),
+              ];
+              if (mediaRows.length > 0) {
+                const { error: mediaError } = await supabase!.from('book_media').insert(mediaRows);
+                if (mediaError) throw mediaError;
+              }
+            })()
+          );
+        }
+
+        if (syncTasks.length > 0) {
+          await Promise.all(syncTasks);
+        }
+
+        queueToast(
+          bookId ? `Alterações em "${title}" salvas com sucesso!` : `Livro "${title}" criado com sucesso!`,
+          'success'
+        );
+        window.location.href = '/admin';
+      } catch (err) {
+        console.error(err);
+        showToast('Ocorreu um erro ao salvar o livro. Tente novamente.', 'error');
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = bookId ? 'Salvar alterações' : 'Salvar e publicar livro';
+        }
+      }
+    });
+  }
+</script>

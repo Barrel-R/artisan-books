@@ -1,0 +1,795 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { getBookTemplates, getCategories, isSupabaseConfigured } from '@/lib/supabase';
+import BookmarkPlus from '@lucide/astro/icons/bookmark-plus';
+import Check from '@lucide/astro/icons/check';
+import Files from '@lucide/astro/icons/files';
+import Upload from '@lucide/astro/icons/upload';
+
+const [templates, categories] = isSupabaseConfigured
+  ? await Promise.all([getBookTemplates(), getCategories()])
+  : [[], []];
+
+const colorOptions = [
+  { value: 'blue-100', label: 'Azul clarinho' },
+  { value: 'blue-200', label: 'Azul céu' },
+  { value: 'pink-100', label: 'Rosa clarinho' },
+  { value: 'pink-200', label: 'Rosa pastel' },
+  { value: 'purple-100', label: 'Lilás suave' },
+  { value: 'amber-100', label: 'Amarelinho' },
+];
+---
+
+<AdminLayout title="Cadastro em Lote" activeNav="bulk">
+  <div
+    id="bulk-page-root"
+    data-templates={JSON.stringify(templates)}
+    data-categories={JSON.stringify(categories)}
+    data-colors={JSON.stringify(colorOptions)}
+    class="mx-auto max-w-5xl space-y-6"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl heading-700 text-cocoa md:text-3xl">Cadastro em Lote com Templates</h1>
+        <p class="mt-1 text-sm body-500 text-cocoa-muted">
+          Escolha um template pronto, envie várias fotos de capa de uma vez, ajuste só os nomes e publique tudo junto.
+        </p>
+      </div>
+    </div>
+
+    <!-- Bloco 1: Template Padrão -->
+    <section class="space-y-5 rounded-3xl border border-stitch/70 bg-white p-6 shadow-xs md:p-8">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg heading-600 text-cocoa">1. Template Base</h2>
+          <p class="text-xs text-cocoa-muted">
+            Os dados abaixo serão preenchidos automaticamente em cada foto que você enviar.
+          </p>
+        </div>
+
+        <button
+          id="save-template-btn"
+          type="button"
+          class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-stitch bg-cream px-4 py-2 text-xs font-bold text-cocoa transition-colors hover:border-coral hover:text-coral"
+        >
+          <BookmarkPlus class="h-4 w-4" />
+          Salvar como novo template
+        </button>
+      </div>
+
+      <!-- Chips de Templates Salvos -->
+      <div>
+        <span class="mb-2 block text-xs font-bold text-cocoa-muted uppercase">Templates salvos</span>
+        <div id="template-chips" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Campos do Template -->
+      <div class="grid grid-cols-1 gap-4 border-t border-stitch/40 pt-5 sm:grid-cols-2 md:grid-cols-3">
+        <div>
+          <label for="tpl-price" class="mb-1 block text-xs font-bold text-cocoa">Preço padrão (R$)</label>
+          <input
+            id="tpl-price"
+            type="text"
+            inputmode="decimal"
+            value="75,00"
+            class="w-full rounded-xl border border-stitch bg-cream/60 px-3.5 py-2 text-sm text-cocoa outline-none focus:border-coral focus:bg-white"
+          />
+        </div>
+
+        <div>
+          <label for="tpl-age" class="mb-1 block text-xs font-bold text-cocoa">Faixa etária</label>
+          <input
+            id="tpl-age"
+            type="text"
+            value="3-8 anos"
+            class="w-full rounded-xl border border-stitch bg-cream/60 px-3.5 py-2 text-sm text-cocoa outline-none focus:border-coral focus:bg-white"
+          />
+        </div>
+
+        <div>
+          <label for="tpl-pages" class="mb-1 block text-xs font-bold text-cocoa">Nº de páginas</label>
+          <input
+            id="tpl-pages"
+            type="number"
+            min="1"
+            value="8"
+            class="w-full rounded-xl border border-stitch bg-cream/60 px-3.5 py-2 text-sm text-cocoa outline-none focus:border-coral focus:bg-white"
+          />
+        </div>
+
+        <div>
+          <label for="tpl-time" class="mb-1 block text-xs font-bold text-cocoa">Prazo de confecção</label>
+          <input
+            id="tpl-time"
+            type="text"
+            value="5 a 7 dias úteis"
+            class="w-full rounded-xl border border-stitch bg-cream/60 px-3.5 py-2 text-sm text-cocoa outline-none focus:border-coral focus:bg-white"
+          />
+        </div>
+
+        <div>
+          <label for="tpl-dimensions" class="mb-1 block text-xs font-bold text-cocoa">Dimensões</label>
+          <input
+            id="tpl-dimensions"
+            type="text"
+            value="20 x 20 cm"
+            class="w-full rounded-xl border border-stitch bg-cream/60 px-3.5 py-2 text-sm text-cocoa outline-none focus:border-coral focus:bg-white"
+          />
+        </div>
+
+        <div>
+          <label for="tpl-color" class="mb-1 block text-xs font-bold text-cocoa">Cor do card</label>
+          <select
+            id="tpl-color"
+            class="select select-bordered w-full rounded-xl bg-white text-sm font-medium text-cocoa focus:border-coral focus:outline-none"
+          >
+            {colorOptions.map((c) => <option value={c.value}>{c.label}</option>)}
+          </select>
+        </div>
+
+        <div class="sm:col-span-2 md:col-span-3">
+          <label for="tpl-materials" class="mb-1 block text-xs font-bold text-cocoa">Materiais padrão</label>
+          <input
+            id="tpl-materials"
+            type="text"
+            value="Papel fotográfico plastificado, encadernação em espiral e pontos de velcro"
+            class="w-full rounded-xl border border-stitch bg-cream/60 px-3.5 py-2 text-sm text-cocoa outline-none focus:border-coral focus:bg-white"
+          />
+        </div>
+
+        <div class="sm:col-span-2 md:col-span-3">
+          <label for="tpl-short-desc" class="mb-1 block text-xs font-bold text-cocoa">Resumo curto padrão</label>
+          <textarea
+            id="tpl-short-desc"
+            rows="2"
+            class="w-full rounded-xl border border-stitch bg-cream/60 px-3.5 py-2 text-sm text-cocoa outline-none focus:border-coral focus:bg-white"
+          >Livro interativo com peças destacáveis em velcro para colar, brincar e inventar histórias.</textarea>
+        </div>
+
+        <div class="sm:col-span-2 md:col-span-3">
+          <label for="tpl-long-desc" class="mb-1 block text-xs font-bold text-cocoa">Descrição completa padrão</label>
+          <textarea
+            id="tpl-long-desc"
+            rows="2"
+            class="w-full rounded-xl border border-stitch bg-cream/60 px-3.5 py-2 text-sm text-cocoa outline-none focus:border-coral focus:bg-white"
+          >Livro artesanal montado à mão com papel fotográfico plastificado, encadernação em espiral resistente e peças com pontos de velcro para estimular a criatividade longe das telas.</textarea>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-4 border-t border-stitch/40 pt-4">
+        <div class="space-y-2">
+          <span class="block text-xs font-bold text-cocoa">Categorias padrão</span>
+          <div id="tpl-categories-wrap" class="flex flex-wrap gap-2">
+            {
+              categories.length === 0 ? (
+                <span class="text-xs text-cocoa-muted">Nenhuma categoria cadastrada.</span>
+              ) : (
+                categories.map((cat) => (
+                  <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-stitch bg-cream px-3 py-1 text-xs font-bold text-cocoa has-[:checked]:border-coral has-[:checked]:bg-coral/10 has-[:checked]:text-coral">
+                    <input
+                      type="checkbox"
+                      data-tpl-category
+                      value={cat.id}
+                      class="h-3.5 w-3.5 rounded border-stitch text-coral focus:ring-coral"
+                    />
+                    {cat.name}
+                  </label>
+                ))
+              )
+            }
+          </div>
+        </div>
+
+        <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-stitch bg-cream px-4 py-2 text-xs font-bold text-cocoa">
+          <input id="tpl-featured" type="checkbox" class="h-4 w-4 rounded border-stitch text-coral focus:ring-coral" />
+          Marcar novos livros como "Novidade"
+        </label>
+      </div>
+
+      <div class="flex justify-end">
+        <button
+          id="apply-tpl-to-drafts-btn"
+          type="button"
+          class="hidden cursor-pointer rounded-full border border-coral/60 px-4 py-2 text-xs font-bold text-coral transition-colors hover:bg-coral/5"
+        >
+          Aplicar template nos rascunhos abaixo
+        </button>
+      </div>
+    </section>
+
+    <!-- Bloco 2: Enviar várias fotos de capa -->
+    <section class="rounded-3xl border-2 border-dashed border-stitch bg-white p-8 text-center shadow-2xs">
+      <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-butter text-cocoa">
+        <Files class="h-6 w-6" />
+      </div>
+      <h2 class="text-lg heading-600 text-cocoa">2. Envie as fotos de capa dos livros</h2>
+      <p class="mx-auto mt-1 max-w-lg text-xs text-cocoa-muted">
+        Selecione quantas fotos quiser de uma vez. Cada foto vira um rascunho pronto abaixo usando o template acima.
+      </p>
+
+      <label
+        for="bulk-covers-input"
+        class="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-full bg-coral px-6 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-coral-dark"
+      >
+        <Upload class="h-4 w-4" />
+        Escolher fotos de capa
+      </label>
+      <input id="bulk-covers-input" type="file" accept="image/*" multiple class="sr-only" />
+    </section>
+
+    <!-- Bloco 3: Rascunhos gerados -->
+    <section id="drafts-section" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <h2 id="drafts-heading" class="text-lg heading-600 text-cocoa">3. Revise os livros antes de publicar</h2>
+
+        <button
+          id="publish-all-btn"
+          type="button"
+          class="inline-flex cursor-pointer items-center gap-2 rounded-full bg-coral px-7 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-coral-dark disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <Check class="h-4 w-4" />
+          Publicar todos
+        </button>
+      </div>
+
+      <div id="drafts-list" class="space-y-4"></div>
+    </section>
+  </div>
+</AdminLayout>
+
+<script>
+  import { confirmDialog, ensureUniqueSlug, promptDialog, queueToast, showToast, uploadMediaFile } from '@/lib/adminClient';
+  import { supabase } from '@/lib/supabase';
+  import type { BookTemplate, Category } from '@/types/book';
+
+  interface DraftBook {
+    uid: string;
+    coverFile: File;
+    coverPreviewUrl: string;
+    galleryFiles: File[];
+    title: string;
+    price: string;
+    ageRange: string;
+    pageCount: number;
+    manufacturingTime: string;
+    dimensions: string;
+    materials: string;
+    cardColor: string;
+    featured: boolean;
+    shortDescription: string;
+    longDescription: string;
+    categoryIds: string[];
+  }
+
+  const root = document.getElementById('bulk-page-root');
+  if (root) {
+    let templates: BookTemplate[] = JSON.parse(root.dataset.templates || '[]');
+    const categories: Category[] = JSON.parse(root.dataset.categories || '[]');
+    const colorOptions: Array<{ value: string; label: string }> = JSON.parse(root.dataset.colors || '[]');
+
+    const chipsWrap = document.getElementById('template-chips');
+    const saveTemplateBtn = document.getElementById('save-template-btn');
+    const applyToDraftsBtn = document.getElementById('apply-tpl-to-drafts-btn');
+    const bulkCoversInput = document.getElementById('bulk-covers-input') as HTMLInputElement | null;
+    const draftsSection = document.getElementById('drafts-section');
+    const draftsHeading = document.getElementById('drafts-heading');
+    const draftsList = document.getElementById('drafts-list');
+    const publishAllBtn = document.getElementById('publish-all-btn') as HTMLButtonElement | null;
+
+    const tplPrice = document.getElementById('tpl-price') as HTMLInputElement;
+    const tplAge = document.getElementById('tpl-age') as HTMLInputElement;
+    const tplPages = document.getElementById('tpl-pages') as HTMLInputElement;
+    const tplTime = document.getElementById('tpl-time') as HTMLInputElement;
+    const tplDimensions = document.getElementById('tpl-dimensions') as HTMLInputElement;
+    const tplColor = document.getElementById('tpl-color') as HTMLSelectElement;
+    const tplMaterials = document.getElementById('tpl-materials') as HTMLInputElement;
+    const tplShortDesc = document.getElementById('tpl-short-desc') as HTMLTextAreaElement;
+    const tplLongDesc = document.getElementById('tpl-long-desc') as HTMLTextAreaElement;
+    const tplFeatured = document.getElementById('tpl-featured') as HTMLInputElement;
+    const tplCatInputs = document.querySelectorAll<HTMLInputElement>('[data-tpl-category]');
+
+    const drafts: DraftBook[] = [];
+    let activeTemplateId = templates[0]?.id || '';
+
+    function titleFromFilename(filename: string): string {
+      const clean = filename
+        .replace(/\.[^/.]+$/, '')
+        .replace(/[_-]+/g, ' ')
+        .trim();
+      if (!clean) return 'Novo Livro';
+      return clean.replace(/\b\w/g, (ch) => ch.toUpperCase());
+    }
+
+    function getTemplateValues() {
+      const catIds = Array.from(tplCatInputs)
+        .filter((i) => i.checked)
+        .map((i) => i.value);
+      return {
+        price: tplPrice.value.trim() || '75,00',
+        ageRange: tplAge.value.trim() || '3-8 anos',
+        pageCount: Number.parseInt(tplPages.value || '8', 10) || 8,
+        manufacturingTime: tplTime.value.trim(),
+        dimensions: tplDimensions.value.trim(),
+        cardColor: tplColor.value || 'blue-100',
+        materials: tplMaterials.value.trim(),
+        shortDescription: tplShortDesc.value.trim(),
+        longDescription: tplLongDesc.value.trim(),
+        featured: tplFeatured.checked,
+        categoryIds: catIds,
+      };
+    }
+
+    function loadTemplateIntoForm(tpl: BookTemplate) {
+      activeTemplateId = tpl.id;
+      tplPrice.value = tpl.price.toFixed(2).replace('.', ',');
+      tplAge.value = tpl.ageRange;
+      tplPages.value = String(tpl.pageCount);
+      tplTime.value = tpl.manufacturingTime || '';
+      tplDimensions.value = tpl.dimensions || '';
+      tplColor.value = tpl.cardColor || 'blue-100';
+      tplMaterials.value = tpl.materials || '';
+      tplShortDesc.value = tpl.shortDescriptionTemplate || '';
+      tplLongDesc.value = tpl.longDescriptionTemplate || '';
+      tplFeatured.checked = tpl.featured;
+      const catSet = new Set(tpl.categoryIds || []);
+      tplCatInputs.forEach((input) => {
+        input.checked = catSet.has(input.value);
+      });
+      renderTemplateChips();
+    }
+
+    function renderTemplateChips() {
+      if (!chipsWrap) return;
+      chipsWrap.innerHTML = '';
+
+      if (templates.length === 0) {
+        const msg = document.createElement('span');
+        msg.className = 'text-xs text-cocoa-muted';
+        msg.textContent = 'Nenhum template salvo ainda. Ajuste os campos abaixo e clique em "Salvar como novo template".';
+        chipsWrap.appendChild(msg);
+        return;
+      }
+
+      templates.forEach((tpl) => {
+        const isActive = tpl.id === activeTemplateId;
+        const wrap = document.createElement('div');
+        wrap.className = `inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
+          isActive
+            ? 'border-coral bg-coral text-white shadow-2xs'
+            : 'border-stitch bg-cream text-cocoa hover:border-coral'
+        }`;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cursor-pointer';
+        btn.textContent = `${tpl.name} (${tpl.pageCount} pág. · R$ ${tpl.price.toFixed(2).replace('.', ',')})`;
+        btn.addEventListener('click', () => loadTemplateIntoForm(tpl));
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.title = 'Excluir template';
+        delBtn.className = `ml-1 cursor-pointer rounded-full px-1 font-bold ${
+          isActive ? 'text-white/80 hover:text-white' : 'text-cocoa-muted hover:text-rose-600'
+        }`;
+        delBtn.textContent = '×';
+        delBtn.addEventListener('click', async () => {
+          if (!supabase) return;
+          const confirmed = await confirmDialog({
+            title: 'Excluir template',
+            message: `Deseja excluir o template "${tpl.name}"?`,
+            confirmLabel: 'Sim, excluir',
+            danger: true,
+          });
+          if (!confirmed) return;
+          const { error } = await supabase.from('book_templates').delete().eq('id', tpl.id);
+          if (error) {
+            showToast('Não foi possível excluir o template.', 'error');
+            return;
+          }
+          templates = templates.filter((item) => item.id !== tpl.id);
+          if (activeTemplateId === tpl.id) activeTemplateId = templates[0]?.id || '';
+          renderTemplateChips();
+          showToast('Template removido.', 'info');
+        });
+
+        wrap.append(btn, delBtn);
+        chipsWrap.appendChild(wrap);
+      });
+    }
+
+    function renderDrafts() {
+      if (!draftsSection || !draftsList || !draftsHeading || !publishAllBtn) return;
+
+      const hasDrafts = drafts.length > 0;
+      draftsSection.classList.toggle('hidden', !hasDrafts);
+      applyToDraftsBtn?.classList.toggle('hidden', !hasDrafts);
+
+      if (!hasDrafts) {
+        draftsList.innerHTML = '';
+        return;
+      }
+
+      draftsHeading.textContent = `3. Revise os livros antes de publicar (${drafts.length})`;
+      publishAllBtn.textContent = `Publicar todos (${drafts.length} ${drafts.length === 1 ? 'livro' : 'livros'})`;
+
+      draftsList.innerHTML = '';
+
+      drafts.forEach((draft, idx) => {
+        const card = document.createElement('article');
+        card.className = 'rounded-3xl border border-stitch/70 bg-white p-5 shadow-xs';
+
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 gap-5 md:grid-cols-12';
+
+        // Foto de capa + botão remover
+        const leftCol = document.createElement('div');
+        leftCol.className = 'space-y-3 md:col-span-3';
+
+        const img = document.createElement('img');
+        img.src = draft.coverPreviewUrl;
+        img.alt = draft.title;
+        img.className = 'aspect-[4/3] w-full rounded-2xl border border-stitch/60 object-cover';
+
+        const galleryLabel = document.createElement('label');
+        galleryLabel.className =
+          'block w-full cursor-pointer rounded-full border border-stitch bg-cream px-3 py-1.5 text-center text-xs font-bold text-cocoa hover:border-coral hover:text-coral';
+        galleryLabel.textContent =
+          draft.galleryFiles.length > 0
+            ? `${draft.galleryFiles.length} foto(s) na galeria`
+            : '+ Fotos da galeria';
+
+        const galleryInput = document.createElement('input');
+        galleryInput.type = 'file';
+        galleryInput.accept = 'image/*';
+        galleryInput.multiple = true;
+        galleryInput.className = 'sr-only';
+        galleryInput.addEventListener('change', () => {
+          const files = Array.from(galleryInput.files ?? []);
+          if (files.length > 0) {
+            draft.galleryFiles.push(...files);
+            renderDrafts();
+          }
+        });
+        galleryLabel.appendChild(galleryInput);
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className =
+          'block w-full cursor-pointer rounded-full bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-100';
+        removeBtn.textContent = 'Remover da fila';
+        removeBtn.addEventListener('click', () => {
+          drafts.splice(idx, 1);
+          renderDrafts();
+        });
+
+        leftCol.append(img, galleryLabel, removeBtn);
+
+        // Campos editáveis do rascunho
+        const rightCol = document.createElement('div');
+        rightCol.className = 'space-y-3 md:col-span-9';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'grid grid-cols-1 gap-3 sm:grid-cols-4';
+
+        // Título
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'sm:col-span-2';
+        const titleLbl = document.createElement('label');
+        titleLbl.className = 'mb-1 block text-xs font-bold text-cocoa';
+        titleLbl.textContent = 'Título';
+        const titleIn = document.createElement('input');
+        titleIn.type = 'text';
+        titleIn.value = draft.title;
+        titleIn.className =
+          'w-full rounded-xl border border-stitch bg-cream/60 px-3 py-2 text-sm font-semibold text-cocoa outline-none focus:border-coral focus:bg-white';
+        titleIn.addEventListener('input', () => {
+          draft.title = titleIn.value;
+        });
+        titleWrap.append(titleLbl, titleIn);
+
+        // Preço
+        const priceWrap = document.createElement('div');
+        const priceLbl = document.createElement('label');
+        priceLbl.className = 'mb-1 block text-xs font-bold text-cocoa';
+        priceLbl.textContent = 'Preço (R$)';
+        const priceIn = document.createElement('input');
+        priceIn.type = 'text';
+        priceIn.value = draft.price;
+        priceIn.className =
+          'w-full rounded-xl border border-stitch bg-cream/60 px-3 py-2 text-sm text-cocoa outline-none focus:border-coral focus:bg-white';
+        priceIn.addEventListener('input', () => {
+          draft.price = priceIn.value;
+        });
+        priceWrap.append(priceLbl, priceIn);
+
+        // Cor
+        const colorWrap = document.createElement('div');
+        const colorLbl = document.createElement('label');
+        colorLbl.className = 'mb-1 block text-xs font-bold text-cocoa';
+        colorLbl.textContent = 'Cor do card';
+        const colorSel = document.createElement('select');
+        colorSel.className =
+          'w-full rounded-xl border border-stitch bg-cream/60 px-3 py-2 text-sm text-cocoa outline-none focus:border-coral focus:bg-white';
+        colorOptions.forEach((opt) => {
+          const o = document.createElement('option');
+          o.value = opt.value;
+          o.textContent = opt.label;
+          o.selected = draft.cardColor === opt.value;
+          colorSel.appendChild(o);
+        });
+        colorSel.addEventListener('change', () => {
+          draft.cardColor = colorSel.value;
+        });
+        colorWrap.append(colorLbl, colorSel);
+
+        topRow.append(titleWrap, priceWrap, colorWrap);
+
+        // Resumo curto
+        const descWrap = document.createElement('div');
+        const descLbl = document.createElement('label');
+        descLbl.className = 'mb-1 block text-xs font-bold text-cocoa';
+        descLbl.textContent = 'Resumo curto';
+        const descIn = document.createElement('textarea');
+        descIn.rows = 2;
+        descIn.value = draft.shortDescription;
+        descIn.className =
+          'w-full rounded-xl border border-stitch bg-cream/60 px-3 py-2 text-sm text-cocoa outline-none focus:border-coral focus:bg-white';
+        descIn.addEventListener('input', () => {
+          draft.shortDescription = descIn.value;
+        });
+        descWrap.append(descLbl, descIn);
+
+        // Categorias + Novidade
+        const bottomRow = document.createElement('div');
+        bottomRow.className = 'flex flex-wrap items-center justify-between gap-3 pt-1';
+
+        const catsWrap = document.createElement('div');
+        catsWrap.className = 'flex flex-wrap gap-1.5';
+        categories.forEach((cat) => {
+          const lbl = document.createElement('label');
+          lbl.className =
+            'inline-flex cursor-pointer items-center gap-1 rounded-full border border-stitch bg-cream px-2.5 py-1 text-[11px] font-bold text-cocoa has-[:checked]:border-coral has-[:checked]:bg-coral/10 has-[:checked]:text-coral';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = draft.categoryIds.includes(cat.id);
+          cb.className = 'h-3 w-3 rounded border-stitch text-coral focus:ring-coral';
+          cb.addEventListener('change', () => {
+            if (cb.checked && !draft.categoryIds.includes(cat.id)) {
+              draft.categoryIds.push(cat.id);
+            } else if (!cb.checked) {
+              draft.categoryIds = draft.categoryIds.filter((id) => id !== cat.id);
+            }
+          });
+          lbl.append(cb, document.createTextNode(cat.name));
+          catsWrap.appendChild(lbl);
+        });
+
+        const featLbl = document.createElement('label');
+        featLbl.className = 'inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-cocoa';
+        const featCb = document.createElement('input');
+        featCb.type = 'checkbox';
+        featCb.checked = draft.featured;
+        featCb.className = 'h-4 w-4 rounded border-stitch text-coral focus:ring-coral';
+        featCb.addEventListener('change', () => {
+          draft.featured = featCb.checked;
+        });
+        featLbl.append(featCb, document.createTextNode('Novidade'));
+
+        bottomRow.append(catsWrap, featLbl);
+        rightCol.append(topRow, descWrap, bottomRow);
+        grid.append(leftCol, rightCol);
+        card.appendChild(grid);
+        draftsList.appendChild(card);
+      });
+    }
+
+    if (templates[0]) {
+      loadTemplateIntoForm(templates[0]);
+    } else {
+      renderTemplateChips();
+    }
+
+    saveTemplateBtn?.addEventListener('click', async () => {
+      if (!supabase) {
+        showToast('Configure o Supabase antes de salvar templates.', 'error');
+        return;
+      }
+
+      const name = await promptDialog({
+        title: 'Salvar novo template',
+        message: 'Escolha um nome curto para reutilizar essas configurações depois.',
+        placeholder: 'Ex: Livro Maleta 10 páginas',
+        confirmLabel: 'Salvar template',
+      });
+      if (!name) return;
+
+      const vals = getTemplateValues();
+      const numericPrice = Number.parseFloat(vals.price.replace(/\./g, '').replace(',', '.')) || 75;
+
+      const { data, error } = await supabase
+        .from('book_templates')
+        .insert({
+          name,
+          price: numericPrice,
+          age_range: vals.ageRange,
+          page_count: vals.pageCount,
+          materials: vals.materials || null,
+          dimensions: vals.dimensions || null,
+          manufacturing_time: vals.manufacturingTime || null,
+          card_color: vals.cardColor,
+          featured: vals.featured,
+          short_description_template: vals.shortDescription || null,
+          long_description_template: vals.longDescription || null,
+          category_ids: vals.categoryIds,
+        })
+        .select('*')
+        .single();
+
+      if (error || !data) {
+        showToast('Erro ao salvar template. Verifique se executou o SQL atualizado.', 'error');
+        return;
+      }
+
+      const saved: BookTemplate = {
+        id: data.id,
+        name: data.name,
+        price: Number(data.price),
+        ageRange: data.age_range,
+        pageCount: data.page_count,
+        materials: data.materials || undefined,
+        dimensions: data.dimensions || undefined,
+        manufacturingTime: data.manufacturing_time || undefined,
+        cardColor: data.card_color,
+        featured: Boolean(data.featured),
+        shortDescriptionTemplate: data.short_description_template || undefined,
+        longDescriptionTemplate: data.long_description_template || undefined,
+        categoryIds: data.category_ids ?? [],
+      };
+
+      templates.push(saved);
+      activeTemplateId = saved.id;
+      renderTemplateChips();
+      showToast(`Template "${saved.name}" salvo!`, 'success');
+    });
+
+    applyToDraftsBtn?.addEventListener('click', () => {
+      const vals = getTemplateValues();
+      drafts.forEach((d) => {
+        d.price = vals.price;
+        d.ageRange = vals.ageRange;
+        d.pageCount = vals.pageCount;
+        d.manufacturingTime = vals.manufacturingTime;
+        d.dimensions = vals.dimensions;
+        d.materials = vals.materials;
+        d.cardColor = vals.cardColor;
+        d.featured = vals.featured;
+        d.shortDescription = vals.shortDescription;
+        d.longDescription = vals.longDescription;
+        d.categoryIds = [...vals.categoryIds];
+      });
+      renderDrafts();
+      showToast('Template aplicado nos rascunhos!', 'info');
+    });
+
+    bulkCoversInput?.addEventListener('change', () => {
+      const files = Array.from(bulkCoversInput.files ?? []);
+      if (files.length === 0) return;
+
+      const vals = getTemplateValues();
+      files.forEach((file) => {
+        drafts.push({
+          uid: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          coverFile: file,
+          coverPreviewUrl: URL.createObjectURL(file),
+          galleryFiles: [],
+          title: titleFromFilename(file.name),
+          price: vals.price,
+          ageRange: vals.ageRange,
+          pageCount: vals.pageCount,
+          manufacturingTime: vals.manufacturingTime,
+          dimensions: vals.dimensions,
+          materials: vals.materials,
+          cardColor: vals.cardColor,
+          featured: vals.featured,
+          shortDescription: vals.shortDescription,
+          longDescription: vals.longDescription,
+          categoryIds: [...vals.categoryIds],
+        });
+      });
+
+      bulkCoversInput.value = '';
+      renderDrafts();
+    });
+
+    publishAllBtn?.addEventListener('click', async () => {
+      if (!supabase || drafts.length === 0) return;
+
+      publishAllBtn.disabled = true;
+
+      try {
+        for (let i = 0; i < drafts.length; i += 1) {
+          const draft = drafts[i];
+          publishAllBtn.textContent = `Publicando ${i + 1} de ${drafts.length}...`;
+
+          const title = draft.title.trim() || `Livro ${i + 1}`;
+          const price = Number.parseFloat(draft.price.replace(/\./g, '').replace(',', '.')) || 0;
+
+          // Upload de capa + galeria e geração do slug em paralelo
+          const [coverUrl, galleryUrls, slug] = await Promise.all([
+            uploadMediaFile(draft.coverFile, 'covers'),
+            Promise.all(draft.galleryFiles.map((file) => uploadMediaFile(file, 'gallery'))),
+            ensureUniqueSlug(title),
+          ]);
+
+          const { data: createdBook, error: insertError } = await supabase
+            .from('books')
+            .insert({
+              title,
+              slug,
+              short_description: draft.shortDescription || title,
+              long_description: draft.longDescription || null,
+              price,
+              age_range: draft.ageRange,
+              page_count: draft.pageCount,
+              manufacturing_time: draft.manufacturingTime || null,
+              dimensions: draft.dimensions || null,
+              materials: draft.materials || null,
+              card_color: draft.cardColor,
+              featured: draft.featured,
+              is_available: true,
+              stock_quantity: 5,
+              cover_url: coverUrl,
+              cover_alt: `Capa do livro ${title}`,
+            })
+            .select('id')
+            .single();
+
+          if (insertError || !createdBook) {
+            throw insertError || new Error(`Falha ao salvar ${title}`);
+          }
+
+          const relations: PromiseLike<unknown>[] = [];
+
+          if (draft.categoryIds.length > 0) {
+            const catRows = draft.categoryIds.map((catId) => ({
+              book_id: createdBook.id,
+              category_id: catId,
+            }));
+            relations.push(
+              supabase.from('book_categories').insert(catRows).then((r) => {
+                if (r.error) throw r.error;
+              })
+            );
+          }
+
+          if (galleryUrls.length > 0) {
+            const mediaRows = galleryUrls.map((url, mIdx) => ({
+              book_id: createdBook.id,
+              type: 'image' as const,
+              url,
+              caption: null,
+              sort_order: mIdx,
+            }));
+            relations.push(
+              supabase.from('book_media').insert(mediaRows).then((r) => {
+                if (r.error) throw r.error;
+              })
+            );
+          }
+
+          if (relations.length > 0) {
+            await Promise.all(relations);
+          }
+        }
+
+        queueToast(`${drafts.length} livro(s) publicados com sucesso!`, 'success');
+        window.location.href = '/admin';
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao publicar lote. Confira sua conexão e tente novamente.', 'error');
+        publishAllBtn.disabled = false;
+        publishAllBtn.textContent = `Publicar todos (${drafts.length} ${drafts.length === 1 ? 'livro' : 'livros'})`;
+      }
+    });
+  }
+</script>

@@ -1,0 +1,465 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { formatPrice } from '@/lib/format';
+import { getBooks, getCategories, isSupabaseConfigured } from '@/lib/supabase';
+import Check from '@lucide/astro/icons/check';
+import Tags from '@lucide/astro/icons/tags';
+
+const [books, categories] = isSupabaseConfigured
+  ? await Promise.all([getBooks(), getCategories()])
+  : [[], []];
+
+const pageCounts = Array.from(new Set(books.map((b) => b.pageCount).filter((n) => n > 0))).sort(
+  (a, b) => a - b
+);
+---
+
+<AdminLayout title="Alterar Preços em Massa" activeNav="prices">
+  <div class="mx-auto max-w-5xl">
+    <div class="mb-8">
+      <h1 class="text-2xl heading-700 text-cocoa md:text-3xl">Alterar Preços em Massa</h1>
+      <p class="mt-1 text-sm body-500 text-cocoa-muted">
+        Filtre por categoria ou número de páginas, confira a prévia dos novos valores e salve tudo de uma vez.
+      </p>
+    </div>
+
+    {
+      books.length === 0 ? (
+        <div class="rounded-3xl border-2 border-dashed border-stitch bg-white p-12 text-center">
+          <p class="text-base font-bold text-cocoa">Nenhum livro cadastrado no banco ainda.</p>
+          <p class="mt-1 text-sm text-cocoa-muted">
+            Cadastre livros primeiro para poder ajustar os preços em lote.
+          </p>
+          <a
+            href="/admin/livros/novo"
+            class="mt-5 inline-flex items-center gap-2 rounded-full bg-coral px-6 py-3 text-sm font-bold text-white hover:bg-coral-dark"
+          >
+            Cadastrar livro
+          </a>
+        </div>
+      ) : (
+        <div class="space-y-6">
+          <!-- Passo 1: Filtros + Regra de Ajuste -->
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <!-- Filtros -->
+            <section class="space-y-4 rounded-3xl border border-stitch/70 bg-white p-6 shadow-xs lg:col-span-5">
+              <h2 class="text-base heading-600 text-cocoa">1. Quais livros alterar?</h2>
+
+              <div>
+                <label for="filter-category" class="mb-1.5 block text-xs font-bold text-cocoa">
+                  Categoria
+                </label>
+                <select
+                  id="filter-category"
+                  class="select select-bordered w-full rounded-xl bg-white text-sm font-medium text-cocoa focus:border-coral focus:outline-none"
+                >
+                  <option value="all">Todas as categorias</option>
+                  {categories.map((cat) => (
+                    <option value={cat.slug}>{cat.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label for="filter-pages" class="mb-1.5 block text-xs font-bold text-cocoa">
+                  Tamanho (número de páginas)
+                </label>
+                <select
+                  id="filter-pages"
+                  class="select select-bordered w-full rounded-xl bg-white text-sm font-medium text-cocoa focus:border-coral focus:outline-none"
+                >
+                  <option value="all">Qualquer quantidade de páginas</option>
+                  <option value="range:0-8">Até 8 páginas</option>
+                  <option value="range:9-12">De 9 a 12 páginas</option>
+                  <option value="range:13-999">Mais de 12 páginas</option>
+                  {pageCounts.map((count) => (
+                    <option value={`exact:${count}`}>Exatamente {count} páginas</option>
+                  ))}
+                </select>
+              </div>
+
+              <div class="flex items-center justify-between pt-1 text-xs">
+                <span id="visible-counter" class="font-semibold text-cocoa-muted">
+                  {books.length} livro(s) encontrados
+                </span>
+                <button
+                  id="toggle-visible-btn"
+                  type="button"
+                  class="cursor-pointer font-bold text-coral hover:underline"
+                >
+                  Marcar / Desmarcar todos
+                </button>
+              </div>
+            </section>
+
+            <!-- Regra de Ajuste -->
+            <section class="space-y-4 rounded-3xl border border-stitch/70 bg-white p-6 shadow-xs lg:col-span-7">
+              <h2 class="text-base heading-600 text-cocoa">2. Como ajustar o preço?</h2>
+
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <label class="flex cursor-pointer items-center gap-2.5 rounded-2xl border-2 border-stitch/60 p-3 text-xs font-bold text-cocoa transition has-[:checked]:border-coral has-[:checked]:bg-coral/5">
+                  <input type="radio" name="adjust-mode" value="fixed" checked class="radio radio-primary radio-sm" />
+                  Definir preço fixo
+                </label>
+
+                <label class="flex cursor-pointer items-center gap-2.5 rounded-2xl border-2 border-stitch/60 p-3 text-xs font-bold text-cocoa transition has-[:checked]:border-coral has-[:checked]:bg-coral/5">
+                  <input type="radio" name="adjust-mode" value="delta" class="radio radio-primary radio-sm" />
+                  Somar / Subtrair R$
+                </label>
+
+                <label class="flex cursor-pointer items-center gap-2.5 rounded-2xl border-2 border-stitch/60 p-3 text-xs font-bold text-cocoa transition has-[:checked]:border-coral has-[:checked]:bg-coral/5">
+                  <input type="radio" name="adjust-mode" value="percent" class="radio radio-primary radio-sm" />
+                  Porcentagem (%)
+                </label>
+              </div>
+
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label id="adjust-value-label" for="adjust-value" class="mb-1.5 block text-xs font-bold text-cocoa">
+                    Novo preço fixo (R$)
+                  </label>
+                  <input
+                    id="adjust-value"
+                    type="text"
+                    inputmode="decimal"
+                    placeholder="79,90"
+                    class="input input-bordered w-full rounded-xl bg-cream/60 text-sm font-semibold text-cocoa focus:border-coral focus:bg-white focus:outline-none"
+                  />
+                  <p id="adjust-value-hint" class="mt-1 text-[11px] text-cocoa-muted">
+                    Ex: 79,90 define todos os livros marcados para R$ 79,90.
+                  </p>
+                </div>
+
+                <div id="rounding-wrapper" class="hidden">
+                  <label for="rounding-mode" class="mb-1.5 block text-xs font-bold text-cocoa">
+                    Arredondamento
+                  </label>
+                  <select
+                    id="rounding-mode"
+                    class="select select-bordered w-full rounded-xl bg-white text-sm font-medium text-cocoa focus:border-coral focus:outline-none"
+                  >
+                    <option value="none">Valor exato (2 casas)</option>
+                    <option value="90">Terminar em ,90 (ex: 89,90)</option>
+                    <option value="00">Valor inteiro (ex: 90,00)</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Passo 3: Prévia em tempo real -->
+          <section class="overflow-hidden rounded-3xl border border-stitch/70 bg-white shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-stitch/50 px-6 py-4">
+              <div class="flex items-center gap-2">
+                <Tags class="h-4 w-4 text-coral" />
+                <h2 class="text-base heading-600 text-cocoa">3. Prévia (Antes → Depois)</h2>
+              </div>
+
+              <button
+                id="apply-prices-btn"
+                type="button"
+                class="inline-flex cursor-pointer items-center gap-2 rounded-full bg-coral px-6 py-2.5 text-sm font-bold text-white shadow-xs transition-colors hover:bg-coral-dark disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Check class="h-4 w-4" />
+                Aplicar novos preços
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="min-w-full divide-y divide-stitch/40 text-sm">
+                <thead class="bg-cream text-left text-xs font-bold tracking-wide text-cocoa-muted uppercase">
+                  <tr>
+                    <th class="px-4 py-3 text-center">Alterar</th>
+                    <th class="px-4 py-3">Livro</th>
+                    <th class="px-4 py-3">Páginas</th>
+                    <th class="px-4 py-3">Preço Atual</th>
+                    <th class="px-4 py-3">Novo Preço</th>
+                  </tr>
+                </thead>
+                <tbody id="prices-table-body" class="divide-y divide-stitch/30">
+                  {books.map((book) => (
+                    <tr
+                      data-price-row
+                      data-book-id={book.id}
+                      data-current-price={book.price}
+                      data-page-count={book.pageCount}
+                      data-categories={book.categories.map((c) => c.slug).join(',')}
+                      class="transition-colors hover:bg-cream/50"
+                    >
+                      <td class="px-4 py-3 text-center">
+                        <input
+                          type="checkbox"
+                          data-row-check
+                          checked
+                          aria-label={`Selecionar ${book.title}`}
+                          class="checkbox checkbox-primary checkbox-sm"
+                        />
+                      </td>
+                      <td class="px-4 py-3">
+                        <div class="flex items-center gap-3">
+                          <img
+                            src={book.coverImage.url}
+                            alt={book.coverImage.alt}
+                            class="h-10 w-10 shrink-0 rounded-xl object-cover"
+                            loading="lazy"
+                          />
+                          <div>
+                            <span class="block font-bold text-cocoa">{book.title}</span>
+                            <span class="text-xs text-cocoa-muted">
+                              {book.categories.map((c) => c.name).join(', ') || 'Sem categoria'}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="px-4 py-3 text-xs font-semibold text-cocoa-muted">
+                        {book.pageCount} pág.
+                      </td>
+                      <td class="px-4 py-3 font-semibold text-cocoa-muted" data-current-label>
+                        {formatPrice(book.price)}
+                      </td>
+                      <td class="px-4 py-3 font-bold text-cocoa" data-preview-label>
+                        {formatPrice(book.price)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      )
+    }
+  </div>
+</AdminLayout>
+
+<script>
+  import { confirmDialog, showToast } from '@/lib/adminClient';
+  import { formatPrice } from '@/lib/format';
+  import { supabase } from '@/lib/supabase';
+
+  const catSelect = document.getElementById('filter-category') as HTMLSelectElement | null;
+  const pagesSelect = document.getElementById('filter-pages') as HTMLSelectElement | null;
+  const visibleCounter = document.getElementById('visible-counter');
+  const toggleVisibleBtn = document.getElementById('toggle-visible-btn');
+  const modeRadios = document.querySelectorAll<HTMLInputElement>('input[name="adjust-mode"]');
+  const valueInput = document.getElementById('adjust-value') as HTMLInputElement | null;
+  const valueLabel = document.getElementById('adjust-value-label');
+  const valueHint = document.getElementById('adjust-value-hint');
+  const roundingWrapper = document.getElementById('rounding-wrapper');
+  const roundingSelect = document.getElementById('rounding-mode') as HTMLSelectElement | null;
+  const applyBtn = document.getElementById('apply-prices-btn') as HTMLButtonElement | null;
+  const rows = document.querySelectorAll<HTMLTableRowElement>('[data-price-row]');
+
+  function getSelectedMode(): 'fixed' | 'delta' | 'percent' {
+    const checked = Array.from(modeRadios).find((r) => r.checked);
+    return (checked?.value as 'fixed' | 'delta' | 'percent') || 'fixed';
+  }
+
+  function parseInputNumber(raw: string): number | null {
+    const cleaned = raw.trim().replace(/\./g, '').replace(',', '.');
+    if (!cleaned) return null;
+    const n = Number.parseFloat(cleaned);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function applyRounding(price: number, mode: string): number {
+    if (price < 0) return 0;
+    if (mode === '90') {
+      const floored = Math.floor(price);
+      return Math.max(0.9, floored + 0.9);
+    }
+    if (mode === '00') {
+      return Math.round(price);
+    }
+    return Math.round(price * 100) / 100;
+  }
+
+  function computeNewPrice(currentPrice: number): number {
+    const val = parseInputNumber(valueInput?.value || '');
+    if (val === null) return currentPrice;
+
+    const mode = getSelectedMode();
+    let result = currentPrice;
+
+    if (mode === 'fixed') {
+      result = val;
+    } else if (mode === 'delta') {
+      result = currentPrice + val;
+    } else if (mode === 'percent') {
+      result = currentPrice * (1 + val / 100);
+    }
+
+    const roundMode = mode === 'percent' ? roundingSelect?.value || 'none' : 'none';
+    return Math.max(0, applyRounding(result, roundMode));
+  }
+
+  function matchesPageFilter(pageCount: number, filterValue: string): boolean {
+    if (filterValue === 'all') return true;
+    if (filterValue.startsWith('exact:')) {
+      const target = Number.parseInt(filterValue.split(':')[1], 10);
+      return pageCount === target;
+    }
+    if (filterValue.startsWith('range:')) {
+      const [minStr, maxStr] = filterValue.split(':')[1].split('-');
+      const min = Number.parseInt(minStr, 10);
+      const max = Number.parseInt(maxStr, 10);
+      return pageCount >= min && pageCount <= max;
+    }
+    return true;
+  }
+
+  function refreshTable() {
+    const catFilter = catSelect?.value || 'all';
+    const pageFilter = pagesSelect?.value || 'all';
+    const hasInput = parseInputNumber(valueInput?.value || '') !== null;
+
+    let visibleCount = 0;
+    let readyToSaveCount = 0;
+
+    rows.forEach((row) => {
+      const categories = (row.dataset.categories || '').split(',').filter(Boolean);
+      const pageCount = Number.parseInt(row.dataset.pageCount || '0', 10);
+      const currentPrice = Number.parseFloat(row.dataset.currentPrice || '0');
+
+      const visible =
+        (catFilter === 'all' || categories.includes(catFilter)) &&
+        matchesPageFilter(pageCount, pageFilter);
+
+      row.classList.toggle('hidden', !visible);
+
+      const checkbox = row.querySelector<HTMLInputElement>('[data-row-check]');
+      const previewEl = row.querySelector<HTMLElement>('[data-preview-label]');
+
+      if (visible) {
+        visibleCount += 1;
+      }
+
+      const isChecked = visible && Boolean(checkbox?.checked);
+      const nextPrice = isChecked && hasInput ? computeNewPrice(currentPrice) : currentPrice;
+
+      if (previewEl) {
+        previewEl.textContent = formatPrice(nextPrice);
+        const changed = isChecked && hasInput && Math.abs(nextPrice - currentPrice) > 0.001;
+        previewEl.classList.toggle('text-coral', changed);
+        previewEl.classList.toggle('text-cocoa', !changed);
+        if (changed) readyToSaveCount += 1;
+      }
+    });
+
+    if (visibleCounter) {
+      visibleCounter.textContent = `${visibleCount} livro(s) filtrados`;
+    }
+
+    if (applyBtn) {
+      applyBtn.disabled = readyToSaveCount === 0;
+      applyBtn.textContent =
+        readyToSaveCount > 0
+          ? `Aplicar novos preços (${readyToSaveCount})`
+          : 'Aplicar novos preços';
+    }
+  }
+
+  function updateModeLabels() {
+    const mode = getSelectedMode();
+    if (roundingWrapper) {
+      roundingWrapper.classList.toggle('hidden', mode !== 'percent');
+    }
+
+    if (mode === 'fixed') {
+      if (valueLabel) valueLabel.textContent = 'Novo preço fixo (R$)';
+      if (valueInput) valueInput.placeholder = '79,90';
+      if (valueHint) valueHint.textContent = 'Ex: 79,90 define todos os livros marcados para R$ 79,90.';
+    } else if (mode === 'delta') {
+      if (valueLabel) valueLabel.textContent = 'Valor a somar ou subtrair (R$)';
+      if (valueInput) valueInput.placeholder = '5,00 ou -5,00';
+      if (valueHint) valueHint.textContent = 'Use positivo para aumentar (ex: 5,00) ou negativo para desconto (ex: -5,00).';
+    } else {
+      if (valueLabel) valueLabel.textContent = 'Porcentagem de ajuste (%)';
+      if (valueInput) valueInput.placeholder = '10 ou -15';
+      if (valueHint) valueHint.textContent = 'Ex: 10 aumenta 10% no preço atual; -15 aplica 15% de desconto.';
+    }
+
+    refreshTable();
+  }
+
+  catSelect?.addEventListener('change', refreshTable);
+  pagesSelect?.addEventListener('change', refreshTable);
+  valueInput?.addEventListener('input', refreshTable);
+  roundingSelect?.addEventListener('change', refreshTable);
+  modeRadios.forEach((r) => r.addEventListener('change', updateModeLabels));
+  rows.forEach((row) => row.querySelector('[data-row-check]')?.addEventListener('change', refreshTable));
+
+  toggleVisibleBtn?.addEventListener('click', () => {
+    const visibleCheckboxes = Array.from(rows)
+      .filter((row) => !row.classList.contains('hidden'))
+      .map((row) => row.querySelector<HTMLInputElement>('[data-row-check]'))
+      .filter((cb): cb is HTMLInputElement => Boolean(cb));
+
+    const allChecked = visibleCheckboxes.every((cb) => cb.checked);
+    visibleCheckboxes.forEach((cb) => {
+      cb.checked = !allChecked;
+    });
+    refreshTable();
+  });
+
+  applyBtn?.addEventListener('click', async () => {
+    if (!supabase) return;
+
+    const updates: Array<{ row: HTMLTableRowElement; id: string; nextPrice: number }> = [];
+
+    rows.forEach((row) => {
+      if (row.classList.contains('hidden')) return;
+      const checkbox = row.querySelector<HTMLInputElement>('[data-row-check]');
+      if (!checkbox?.checked) return;
+
+      const id = row.dataset.bookId;
+      const currentPrice = Number.parseFloat(row.dataset.currentPrice || '0');
+      const nextPrice = computeNewPrice(currentPrice);
+      if (id && Math.abs(nextPrice - currentPrice) > 0.001) {
+        updates.push({ row, id, nextPrice });
+      }
+    });
+
+    if (updates.length === 0) return;
+
+    const confirmed = await confirmDialog({
+      title: 'Aplicar novos preços',
+      message: `Confirmar a atualização de preço em ${updates.length} livro(s)?`,
+      confirmLabel: 'Sim, atualizar preços',
+    });
+    if (!confirmed) return;
+
+    applyBtn.disabled = true;
+    applyBtn.textContent = 'Salvando preços...';
+
+    try {
+      const results = await Promise.all(
+        updates.map((item) =>
+          supabase!
+            .from('books')
+            .update({ price: item.nextPrice, updated_at: new Date().toISOString() })
+            .eq('id', item.id)
+        )
+      );
+
+      const failed = results.find((res) => res.error);
+      if (failed?.error) throw failed.error;
+
+      updates.forEach((item) => {
+        item.row.dataset.currentPrice = String(item.nextPrice);
+        const currentEl = item.row.querySelector<HTMLElement>('[data-current-label]');
+        if (currentEl) currentEl.textContent = formatPrice(item.nextPrice);
+      });
+
+      if (valueInput) valueInput.value = '';
+      refreshTable();
+      showToast(`Preços atualizados em ${updates.length} livro(s)!`, 'success');
+    } catch (err) {
+      console.error(err);
+      showToast('Erro ao atualizar preços. Tente novamente.', 'error');
+      refreshTable();
+    }
+  });
+
+  updateModeLabels();
+</script>

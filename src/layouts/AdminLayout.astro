@@ -1,0 +1,227 @@
+---
+import '@/styles/global.css';
+import BookOpen from '@lucide/astro/icons/book-open';
+import Files from '@lucide/astro/icons/files';
+import FolderHeart from '@lucide/astro/icons/folder-heart';
+import LogOut from '@lucide/astro/icons/log-out';
+import Settings from '@lucide/astro/icons/settings';
+import Store from '@lucide/astro/icons/store';
+import Tags from '@lucide/astro/icons/tags';
+
+interface Props {
+  title: string;
+  activeNav?: 'books' | 'categories' | 'prices' | 'bulk' | 'settings';
+}
+
+const { title, activeNav = 'books' } = Astro.props;
+
+const navLinkClass = (isActive: boolean) =>
+  `btn btn-sm rounded-full font-bold border-0 ${
+    isActive
+      ? 'btn-primary shadow-xs'
+      : 'btn-ghost text-cocoa-muted hover:bg-butter/40 hover:text-cocoa'
+  }`;
+---
+
+<!doctype html>
+<html lang="pt-BR" data-theme="gatinha">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} — Painel Gatinha Arteira</title>
+
+    <link rel="icon" type="image/jpeg" href="/images/logo-gatinha-arteira.jpg" />
+
+    <link rel="preconnect" href="https://fonts.bunny.net" />
+    <link
+      href="https://fonts.bunny.net/css?family=raleway:400,500,600,700|cherry-swash:400|fredoka:400,500,600,700"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="min-h-screen bg-cream text-cocoa antialiased">
+    <!-- Toast Container (DaisyUI) -->
+    <div id="admin-toast-container" class="toast toast-top toast-end z-50"></div>
+
+    <!-- Modal de Confirmação (DaisyUI) -->
+    <dialog id="admin-confirm-modal" class="modal">
+      <div class="modal-box rounded-3xl border border-stitch/60 bg-white p-6 shadow-xl">
+        <h3 id="confirm-modal-title" class="text-lg heading-600 text-cocoa">Confirmar ação</h3>
+        <p id="confirm-modal-message" class="mt-2 text-sm leading-relaxed text-cocoa-muted"></p>
+        <div class="modal-action mt-6 flex gap-2">
+          <button id="confirm-modal-cancel" type="button" class="btn btn-ghost rounded-full font-bold">
+            Cancelar
+          </button>
+          <button id="confirm-modal-ok" type="button" class="btn btn-primary rounded-full font-bold">
+            Confirmar
+          </button>
+        </div>
+      </div>
+      <form method="dialog" class="modal-backdrop bg-cocoa/30 backdrop-blur-[1px]">
+        <button type="submit">fechar</button>
+      </form>
+    </dialog>
+
+    <!-- Modal de Prompt (DaisyUI) -->
+    <dialog id="admin-prompt-modal" class="modal">
+      <div class="modal-box rounded-3xl border border-stitch/60 bg-white p-6 shadow-xl">
+        <h3 id="prompt-modal-title" class="text-lg heading-600 text-cocoa">Informação</h3>
+        <p id="prompt-modal-message" class="mt-1.5 text-sm text-cocoa-muted"></p>
+        <form id="prompt-modal-form" class="mt-4 space-y-4">
+          <input
+            id="prompt-modal-input"
+            type="text"
+            required
+            class="input input-bordered w-full rounded-xl bg-cream/60 text-sm font-semibold text-cocoa focus:border-coral focus:bg-white focus:outline-none"
+          />
+          <div class="modal-action mt-4 flex gap-2">
+            <button id="prompt-modal-cancel" type="button" class="btn btn-ghost rounded-full font-bold">
+              Cancelar
+            </button>
+            <button id="prompt-modal-ok" type="submit" class="btn btn-primary rounded-full font-bold">
+              Salvar
+            </button>
+          </div>
+        </form>
+      </div>
+      <form method="dialog" class="modal-backdrop bg-cocoa/30 backdrop-blur-[1px]">
+        <button type="submit">fechar</button>
+      </form>
+    </dialog>
+
+    <!-- Top Navigation -->
+    <header class="sticky top-0 z-30 border-b border-stitch/60 bg-white/95 shadow-2xs backdrop-blur">
+      <div class="container mx-auto flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+        <!-- Esquerda: Marca + Meus Livros + Categorias + Preços + Em Lote -->
+        <div class="flex flex-wrap items-center gap-5">
+          <a href="/admin" class="flex items-center gap-2.5">
+            <img
+              src="/images/logo-gatinha-arteira.jpg"
+              alt="Logo Gatinha Arteira"
+              class="h-10 w-10 rounded-full object-cover ring-2 ring-butter shadow-xs"
+            />
+            <div>
+              <span class="block text-lg leading-tight heading-600 text-coral">Gatinha Arteira</span>
+              <span class="block text-[11px] font-bold tracking-wide text-cocoa-muted uppercase">Painel da Loja</span>
+            </div>
+          </a>
+
+          <nav class="flex flex-wrap items-center gap-1.5" aria-label="Menu principal do painel">
+            <a href="/admin" class={navLinkClass(activeNav === 'books')}>
+              <BookOpen class="h-4 w-4" />
+              Meus Livros
+            </a>
+            <a href="/admin/categorias" class={navLinkClass(activeNav === 'categories')}>
+              <FolderHeart class="h-4 w-4" />
+              Categorias
+            </a>
+            <a href="/admin/precos" class={navLinkClass(activeNav === 'prices')}>
+              <Tags class="h-4 w-4" />
+              Preços
+            </a>
+            <a href="/admin/lote" class={navLinkClass(activeNav === 'bulk')}>
+              <Files class="h-4 w-4" />
+              Em Lote
+            </a>
+          </nav>
+        </div>
+
+        <!-- Direita: Loja + Configurações + Sair -->
+        <div class="flex flex-wrap items-center gap-2">
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-sm btn-accent rounded-full font-bold"
+          >
+            <Store class="h-4 w-4" />
+            Loja
+          </a>
+
+          <a
+            href="/admin/configuracoes"
+            class={`btn btn-sm rounded-full font-bold ${
+              activeNav === 'settings'
+                ? 'btn-primary shadow-xs'
+                : 'btn-outline border-stitch text-cocoa-muted hover:border-coral hover:bg-butter/30 hover:text-cocoa'
+            }`}
+          >
+            <Settings class="h-4 w-4" />
+            Configurações
+          </a>
+
+          <button
+            id="admin-logout-btn"
+            type="button"
+            class="btn btn-sm btn-ghost rounded-full font-bold text-cocoa-muted hover:bg-rose-50 hover:text-rose-600"
+          >
+            <LogOut class="h-4 w-4" />
+            Sair
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+      <div
+        id="supabase-missing-warning"
+        role="alert"
+        class="alert alert-warning mb-6 hidden rounded-2xl text-sm"
+      >
+        <span>
+          <strong>Supabase ainda não configurado:</strong> adicione <code class="font-mono">PUBLIC_SUPABASE_URL</code> e{' '}
+          <code class="font-mono">PUBLIC_SUPABASE_ANON_KEY</code> no arquivo <code class="font-mono">.env</code> para
+          ativar o login e o salvamento real.
+        </span>
+      </div>
+
+      <div id="admin-loading-guard" class="flex flex-col items-center justify-center gap-3 py-16 text-sm font-semibold text-cocoa-muted">
+        <span class="loading loading-dots loading-md text-coral"></span>
+        Verificando acesso ao painel...
+      </div>
+
+      <div id="admin-protected-content" class="hidden">
+        <slot />
+      </div>
+    </main>
+
+    <script>
+      import { flushQueuedToast, queueToast, requireAdminSession } from '@/lib/adminClient';
+      import { supabase } from '@/lib/supabase';
+
+      async function initAdminShell() {
+        const loading = document.getElementById('admin-loading-guard');
+        const content = document.getElementById('admin-protected-content');
+        const warning = document.getElementById('supabase-missing-warning');
+        const logoutBtn = document.getElementById('admin-logout-btn');
+
+        const { configured, session } = await requireAdminSession();
+
+        if (!configured) {
+          warning?.classList.remove('hidden');
+          loading?.classList.add('hidden');
+          content?.classList.remove('hidden');
+          flushQueuedToast();
+          return;
+        }
+
+        if (!session) {
+          return;
+        }
+
+        loading?.classList.add('hidden');
+        content?.classList.remove('hidden');
+        flushQueuedToast();
+
+        logoutBtn?.addEventListener('click', async () => {
+          if (!supabase) return;
+          await supabase.auth.signOut();
+          queueToast('Você saiu do painel.', 'info');
+          window.location.href = '/admin/login';
+        });
+      }
+
+      initAdminShell();
+    </script>
+  </body>
+</html>

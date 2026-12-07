@@ -1,0 +1,402 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { getSiteSettings } from '@/lib/supabase';
+import Save from '@lucide/astro/icons/save';
+import Upload from '@lucide/astro/icons/upload';
+
+const settings = await getSiteSettings();
+---
+
+<AdminLayout title="Configurações da Loja" activeNav="settings">
+  <div class="mx-auto max-w-3xl">
+    <div class="mb-8">
+      <h1 class="text-2xl heading-700 text-cocoa md:text-3xl">Configurações da Loja</h1>
+      <p class="mt-1 text-sm body-500 text-cocoa-muted">
+        Personalize a capa inicial, o conteúdo da página <strong>Sobre</strong> e o seu contato de WhatsApp.
+      </p>
+    </div>
+
+    <form
+      id="settings-form"
+      data-initial-hero-image={settings.heroImageUrl || ''}
+      data-initial-about-image={settings.aboutImageUrl || ''}
+      class="space-y-6"
+    >
+      <!-- Bloco 1: Topo da Loja (Hero) -->
+      <section class="space-y-5 rounded-3xl border border-stitch/70 bg-white p-6 shadow-xs md:p-8">
+        <div>
+          <h2 class="text-lg heading-600 text-cocoa">1. Topo da Página Inicial (Hero)</h2>
+          <p class="text-xs text-cocoa-muted">O que o cliente vê assim que abre o site.</p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div>
+            <label for="site_name" class="mb-1.5 block text-sm font-bold text-cocoa">Nome da marca</label>
+            <input
+              id="site_name"
+              name="site_name"
+              type="text"
+              required
+              value={settings.siteName}
+              class="w-full rounded-xl border border-stitch bg-cream/60 px-4 py-2.5 text-sm text-cocoa outline-none transition focus:border-coral focus:bg-white focus:ring-2 focus:ring-coral/20"
+            />
+          </div>
+
+          <div>
+            <label for="hero_badge" class="mb-1.5 block text-sm font-bold text-cocoa">Etiqueta amarela do topo</label>
+            <input
+              id="hero_badge"
+              name="hero_badge"
+              type="text"
+              required
+              value={settings.heroBadge}
+              placeholder="Ex: Feito à mão em feltro e velcro"
+              class="w-full rounded-xl border border-stitch bg-cream/60 px-4 py-2.5 text-sm text-cocoa outline-none transition focus:border-coral focus:bg-white focus:ring-2 focus:ring-coral/20"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="hero_title" class="mb-1.5 block text-sm font-bold text-cocoa">Título principal</label>
+          <input
+            id="hero_title"
+            name="hero_title"
+            type="text"
+            required
+            value={settings.heroTitle}
+            placeholder="Ex: Livros de feltro para colar, descolar e imaginar"
+            class="w-full rounded-xl border border-stitch bg-cream/60 px-4 py-2.5 text-sm text-cocoa outline-none transition focus:border-coral focus:bg-white focus:ring-2 focus:ring-coral/20"
+          />
+          <p class="mt-1 text-xs text-cocoa-muted">
+            Dica: se contiver "colar, descolar", essas palavras ficam destacadas em coral automaticamente.
+          </p>
+        </div>
+
+        <div>
+          <label for="tagline" class="mb-1.5 block text-sm font-bold text-cocoa">Texto de apresentação</label>
+          <textarea
+            id="tagline"
+            name="tagline"
+            rows="2"
+            required
+            class="w-full rounded-xl border border-stitch bg-cream/60 px-4 py-2.5 text-sm text-cocoa outline-none transition focus:border-coral focus:bg-white focus:ring-2 focus:ring-coral/20"
+          >{settings.tagline}</textarea>
+        </div>
+
+        <div>
+          <span class="mb-2 block text-sm font-bold text-cocoa">Foto destaque do topo (opcional)</span>
+          <div class="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+            <img
+              id="hero-image-preview"
+              src={settings.heroImageUrl || '/images/book-placeholder.svg'}
+              alt="Prévia da foto do topo"
+              class="h-28 w-36 rounded-2xl border border-stitch object-cover bg-cream"
+            />
+            <div class="flex flex-wrap items-center gap-2.5">
+              <label
+                for="hero-image-input"
+                class="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-dashed border-coral/60 bg-coral/5 px-4 py-2 text-xs font-bold text-coral transition-colors hover:bg-coral/10"
+              >
+                <Upload class="h-4 w-4" />
+                Escolher foto
+              </label>
+              <input id="hero-image-input" type="file" accept="image/*" class="sr-only" />
+              <button
+                id="hero-image-clear"
+                type="button"
+                class={`${settings.heroImageUrl ? '' : 'hidden'} cursor-pointer rounded-full px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50`}
+              >
+                Remover foto
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bloco 2: Página "Sobre" (/sobre) -->
+      <section class="space-y-5 rounded-3xl border border-stitch/70 bg-white p-6 shadow-xs md:p-8">
+        <div>
+          <h2 class="text-lg heading-600 text-cocoa">2. Página "Sobre"</h2>
+          <p class="text-xs text-cocoa-muted">
+            Conteúdo exibido quando o cliente clica em <strong>Sobre</strong> no menu da loja (<code>/sobre</code>).
+          </p>
+        </div>
+
+        <div>
+          <label for="about_title" class="mb-1.5 block text-sm font-bold text-cocoa">Título da página Sobre</label>
+          <input
+            id="about_title"
+            name="about_title"
+            type="text"
+            required
+            value={settings.aboutTitle}
+            class="w-full rounded-xl border border-stitch bg-cream/60 px-4 py-2.5 text-sm text-cocoa outline-none transition focus:border-coral focus:bg-white focus:ring-2 focus:ring-coral/20"
+          />
+        </div>
+
+        <div>
+          <label for="about_text" class="mb-1.5 block text-sm font-bold text-cocoa">História e texto da seção Sobre</label>
+          <textarea
+            id="about_text"
+            name="about_text"
+            rows="5"
+            required
+            class="w-full rounded-xl border border-stitch bg-cream/60 px-4 py-2.5 text-sm text-cocoa outline-none transition focus:border-coral focus:bg-white focus:ring-2 focus:ring-coral/20"
+          >{settings.aboutText}</textarea>
+          <p class="mt-1 text-xs text-cocoa-muted">Use linhas em branco para separar parágrafos.</p>
+        </div>
+
+        <div>
+          <span class="mb-2 block text-sm font-bold text-cocoa">Foto da página Sobre (opcional)</span>
+          <div class="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+            <img
+              id="about-image-preview"
+              src={settings.aboutImageUrl || '/images/book-placeholder.svg'}
+              alt="Prévia da foto da página Sobre"
+              class="h-28 w-36 rounded-2xl border border-stitch object-cover bg-cream"
+            />
+            <div class="flex flex-wrap items-center gap-2.5">
+              <label
+                for="about-image-input"
+                class="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-dashed border-coral/60 bg-coral/5 px-4 py-2 text-xs font-bold text-coral transition-colors hover:bg-coral/10"
+              >
+                <Upload class="h-4 w-4" />
+                Escolher foto
+              </label>
+              <input id="about-image-input" type="file" accept="image/*" class="sr-only" />
+              <button
+                id="about-image-clear"
+                type="button"
+                class={`${settings.aboutImageUrl ? '' : 'hidden'} cursor-pointer rounded-full px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50`}
+              >
+                Remover foto
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bloco 3: Seção "Por que livros de feltro?" -->
+      <section class="space-y-5 rounded-3xl border border-stitch/70 bg-white p-6 shadow-xs md:p-8">
+        <div>
+          <h2 class="text-lg heading-600 text-cocoa">3. Seção de Fechamento ("Por que livros de feltro?")</h2>
+          <p class="text-xs text-cocoa-muted">Aparece antes do rodapé com o botão "Pedir pelo WhatsApp".</p>
+        </div>
+
+        <div>
+          <label for="why_title" class="mb-1.5 block text-sm font-bold text-cocoa">Título da seção</label>
+          <input
+            id="why_title"
+            name="why_title"
+            type="text"
+            required
+            value={settings.whyTitle}
+            class="w-full rounded-xl border border-stitch bg-cream/60 px-4 py-2.5 text-sm text-cocoa outline-none transition focus:border-coral focus:bg-white focus:ring-2 focus:ring-coral/20"
+          />
+        </div>
+
+        <div>
+          <label for="why_text" class="mb-1.5 block text-sm font-bold text-cocoa">Texto explicativo</label>
+          <textarea
+            id="why_text"
+            name="why_text"
+            rows="3"
+            required
+            class="w-full rounded-xl border border-stitch bg-cream/60 px-4 py-2.5 text-sm text-cocoa outline-none transition focus:border-coral focus:bg-white focus:ring-2 focus:ring-coral/20"
+          >{settings.whyText}</textarea>
+        </div>
+      </section>
+
+      <!-- Bloco 4: Contato e WhatsApp -->
+      <section class="space-y-5 rounded-3xl border border-stitch/70 bg-white p-6 shadow-xs md:p-8">
+        <div>
+          <h2 class="text-lg heading-600 text-cocoa">4. Contato & WhatsApp</h2>
+          <p class="text-xs text-cocoa-muted">Para onde os botões de encomenda direcionam o cliente.</p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div>
+            <label for="whatsapp_number" class="mb-1.5 block text-sm font-bold text-cocoa">
+              WhatsApp (DDI + DDD + Número)
+            </label>
+            <input
+              id="whatsapp_number"
+              name="whatsapp_number"
+              type="text"
+              value={settings.whatsappNumber}
+              placeholder="5575981885152"
+              class="w-full rounded-xl border border-stitch bg-cream/60 px-4 py-2.5 text-sm text-cocoa outline-none transition focus:border-coral focus:bg-white focus:ring-2 focus:ring-coral/20"
+            />
+            <p class="mt-1 text-xs text-cocoa-muted">Somente números com DDI e DDD. Exemplo: +5575981885152</p>
+          </div>
+
+          <div>
+            <label for="instagram_handle" class="mb-1.5 block text-sm font-bold text-cocoa">
+              Usuário do Instagram
+            </label>
+            <input
+              id="instagram_handle"
+              name="instagram_handle"
+              type="text"
+              value={settings.instagramHandle}
+              placeholder="gatinha_arteira"
+              class="w-full rounded-xl border border-stitch bg-cream/60 px-4 py-2.5 text-sm text-cocoa outline-none transition focus:border-coral focus:bg-white focus:ring-2 focus:ring-coral/20"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div>
+            <label for="default_order_message" class="mb-1.5 block text-sm font-bold text-cocoa">
+              Mensagem padrão ("Fale conosco")
+            </label>
+            <input
+              id="default_order_message"
+              name="default_order_message"
+              type="text"
+              value={settings.defaultOrderMessage}
+              class="w-full rounded-xl border border-stitch bg-cream/60 px-4 py-2.5 text-sm text-cocoa outline-none transition focus:border-coral focus:bg-white focus:ring-2 focus:ring-coral/20"
+            />
+          </div>
+
+          <div>
+            <label for="custom_order_message" class="mb-1.5 block text-sm font-bold text-cocoa">
+              Mensagem padrão ("Encomendar personalizado")
+            </label>
+            <input
+              id="custom_order_message"
+              name="custom_order_message"
+              type="text"
+              value={settings.customOrderMessage}
+              class="w-full rounded-xl border border-stitch bg-cream/60 px-4 py-2.5 text-sm text-cocoa outline-none transition focus:border-coral focus:bg-white focus:ring-2 focus:ring-coral/20"
+            />
+          </div>
+        </div>
+      </section>
+
+      <div class="flex justify-end">
+        <button
+          id="settings-submit"
+          type="submit"
+          class="inline-flex cursor-pointer items-center gap-2 rounded-full bg-coral px-7 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-coral-dark disabled:opacity-60"
+        >
+          <Save class="h-4 w-4" />
+          Salvar configurações
+        </button>
+      </div>
+    </form>
+  </div>
+</AdminLayout>
+
+<script>
+  import { showToast, uploadMediaFile } from '@/lib/adminClient';
+  import { supabase } from '@/lib/supabase';
+
+  const form = document.getElementById('settings-form') as HTMLFormElement | null;
+  const submitBtn = document.getElementById('settings-submit') as HTMLButtonElement | null;
+
+  const heroInput = document.getElementById('hero-image-input') as HTMLInputElement | null;
+  const heroPreview = document.getElementById('hero-image-preview') as HTMLImageElement | null;
+  const heroClearBtn = document.getElementById('hero-image-clear');
+
+  const aboutInput = document.getElementById('about-image-input') as HTMLInputElement | null;
+  const aboutPreview = document.getElementById('about-image-preview') as HTMLImageElement | null;
+  const aboutClearBtn = document.getElementById('about-image-clear');
+
+  let currentHeroUrl = form?.dataset.initialHeroImage || '';
+  let currentAboutUrl = form?.dataset.initialAboutImage || '';
+  let pendingHeroFile: File | null = null;
+  let pendingAboutFile: File | null = null;
+
+  heroInput?.addEventListener('change', () => {
+    const file = heroInput.files?.[0];
+    if (!file) return;
+    pendingHeroFile = file;
+    if (heroPreview) heroPreview.src = URL.createObjectURL(file);
+    heroClearBtn?.classList.remove('hidden');
+  });
+
+  heroClearBtn?.addEventListener('click', () => {
+    pendingHeroFile = null;
+    currentHeroUrl = '';
+    if (heroInput) heroInput.value = '';
+    if (heroPreview) heroPreview.src = '/images/book-placeholder.svg';
+    heroClearBtn.classList.add('hidden');
+  });
+
+  aboutInput?.addEventListener('change', () => {
+    const file = aboutInput.files?.[0];
+    if (!file) return;
+    pendingAboutFile = file;
+    if (aboutPreview) aboutPreview.src = URL.createObjectURL(file);
+    aboutClearBtn?.classList.remove('hidden');
+  });
+
+  aboutClearBtn?.addEventListener('click', () => {
+    pendingAboutFile = null;
+    currentAboutUrl = '';
+    if (aboutInput) aboutInput.value = '';
+    if (aboutPreview) aboutPreview.src = '/images/book-placeholder.svg';
+    aboutClearBtn.classList.add('hidden');
+  });
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!supabase) return;
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Salvando...';
+    }
+
+    try {
+      const heroImageUrl = pendingHeroFile
+        ? await uploadMediaFile(pendingHeroFile, 'site')
+        : currentHeroUrl || null;
+      const aboutImageUrl = pendingAboutFile
+        ? await uploadMediaFile(pendingAboutFile, 'site')
+        : currentAboutUrl || null;
+
+      const formData = new FormData(form);
+      const payload = {
+        id: 1,
+        site_name: String(formData.get('site_name') || '').trim(),
+        hero_badge: String(formData.get('hero_badge') || '').trim(),
+        hero_title: String(formData.get('hero_title') || '').trim(),
+        tagline: String(formData.get('tagline') || '').trim(),
+        hero_image_url: heroImageUrl,
+        about_title: String(formData.get('about_title') || '').trim(),
+        about_text: String(formData.get('about_text') || '').trim(),
+        about_image_url: aboutImageUrl,
+        why_title: String(formData.get('why_title') || '').trim(),
+        why_text: String(formData.get('why_text') || '').trim(),
+        whatsapp_number: String(formData.get('whatsapp_number') || '').replace(/\D/g, ''),
+        instagram_handle: String(formData.get('instagram_handle') || '').replace(/^@/, '').trim(),
+        default_order_message: String(formData.get('default_order_message') || '').trim(),
+        custom_order_message: String(formData.get('custom_order_message') || '').trim(),
+        updated_at: new Date().toISOString(),
+      };
+
+      const { error } = await supabase.from('site_settings').upsert(payload, { onConflict: 'id' });
+      if (error) throw error;
+
+      currentHeroUrl = heroImageUrl || '';
+      currentAboutUrl = aboutImageUrl || '';
+      pendingHeroFile = null;
+      pendingAboutFile = null;
+
+      showToast('Configurações atualizadas com sucesso!', 'success');
+    } catch (err) {
+      console.error(err);
+      showToast(
+        'Erro ao salvar configurações. Se já criou o banco antes, rode o supabase/schema.sql atualizado.',
+        'error'
+      );
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Salvar configurações';
+      }
+    }
+  });
+</script>

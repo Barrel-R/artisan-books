@@ -1,0 +1,20 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import BookForm from '@/components/admin/BookForm.astro';
+import { getBooks, getCategories, isSupabaseConfigured } from '@/lib/supabase';
+
+const { id } = Astro.params;
+const [books, categories] = isSupabaseConfigured
+  ? await Promise.all([getBooks(), getCategories()])
+  : [[], []];
+
+const book = books.find((item) => item.id === id);
+
+if (!book && isSupabaseConfigured) {
+  return Astro.redirect('/admin');
+}
+---
+
+<AdminLayout title={book ? `Editar ${book.title}` : 'Editar Livro'} activeNav="books">
+  <BookForm book={book} categories={categories} />
+</AdminLayout>

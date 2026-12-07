@@ -1,0 +1,350 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { formatPrice, getCardBgClass } from '@/lib/format';
+import { getBooks, isSupabaseConfigured } from '@/lib/supabase';
+import BookOpen from '@lucide/astro/icons/book-open';
+import Files from '@lucide/astro/icons/files';
+import Plus from '@lucide/astro/icons/plus';
+import Sparkles from '@lucide/astro/icons/sparkles';
+import Trash from '@lucide/astro/icons/trash';
+
+const books = isSupabaseConfigured ? await getBooks() : [];
+---
+
+<AdminLayout title="Meus Livros" activeNav="books">
+  <div class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div>
+      <h1 class="text-2xl heading-700 text-cocoa md:text-3xl">Meus Livros</h1>
+      <p class="mt-1 text-sm body-500 text-cocoa-muted">
+        Clique em qualquer livro para editar os detalhes, ou controle o estoque e a disponibilidade direto no card.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <a
+        href="/admin/lote"
+        class="inline-flex items-center justify-center gap-2 rounded-full border border-stitch bg-white px-5 py-3 text-sm font-bold text-cocoa shadow-2xs transition-colors hover:border-coral hover:text-coral"
+      >
+        <Files class="h-4 w-4" />
+        Cadastro em lote
+      </a>
+
+      <a
+        href="/admin/livros/novo"
+        class="inline-flex items-center justify-center gap-2 rounded-full bg-coral px-6 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-coral-dark"
+      >
+        <Plus class="h-4 w-4" />
+        Novo Livro
+      </a>
+    </div>
+  </div>
+
+  <div
+    id="admin-books-empty"
+    class={`${books.length > 0 ? 'hidden' : ''} rounded-3xl border-2 border-dashed border-stitch bg-white p-12 text-center shadow-2xs`}
+  >
+    <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-butter text-cocoa">
+      <BookOpen class="h-7 w-7" />
+    </div>
+    <h2 class="text-lg heading-600 text-cocoa">Nenhum livro cadastrado ainda</h2>
+    <p class="mx-auto mt-1 max-w-md text-sm body-500 text-cocoa-muted">
+      Clique no botão abaixo para adicionar a foto de capa, preço e detalhes do seu primeiro livro artesanal.
+    </p>
+    <a
+      href="/admin/livros/novo"
+      class="mt-6 inline-flex items-center gap-2 rounded-full bg-coral px-6 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-coral-dark"
+    >
+      <Plus class="h-4 w-4" />
+      Cadastrar primeiro livro
+    </a>
+  </div>
+
+  {
+    books.length > 0 && (
+      <div id="admin-books-grid" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {books.map((book) => {
+          const effectiveAvailable = book.isAvailable && book.stockQuantity > 0;
+          return (
+            <article
+              data-admin-book-card={book.id}
+              data-available={String(book.isAvailable)}
+              data-stock={String(book.stockQuantity)}
+              class="group flex flex-col overflow-hidden rounded-3xl border border-stitch/70 bg-white shadow-xs transition-all hover:-translate-y-0.5 hover:border-coral/60 hover:shadow-md"
+            >
+              {/* Área clicável inteira para abrir a edição do livro */}
+              <a href={`/admin/livros/${book.id}`} class="flex flex-grow flex-col">
+                <div class={`relative h-48 overflow-hidden ${getCardBgClass(book.cardColor)}`}>
+                  {book.featured && (
+                    <span class="absolute top-3 left-3 z-10 inline-flex items-center gap-1 rounded-full bg-butter px-3 py-1 text-xs font-bold text-cocoa shadow-xs">
+                      <Sparkles class="h-3.5 w-3.5" />
+                      Novidade
+                    </span>
+                  )}
+
+                  {/* Status animado exclusivo do painel administrativo */}
+                  <span
+                    data-status-badge
+                    class={`absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-bold shadow-xs ${
+                      effectiveAvailable ? 'text-emerald-700' : 'text-rose-700'
+                    }`}
+                  >
+                    <span class="relative flex h-2.5 w-2.5">
+                      <span
+                        data-status-ping
+                        class={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
+                          effectiveAvailable ? 'bg-emerald-400' : 'bg-rose-400'
+                        }`}
+                      />
+                      <span
+                        data-status-dot
+                        class={`relative inline-flex h-2.5 w-2.5 rounded-full ${
+                          effectiveAvailable ? 'bg-emerald-500' : 'bg-rose-500'
+                        }`}
+                      />
+                    </span>
+                    <span data-status-text>{effectiveAvailable ? 'Disponível' : 'Indisponível'}</span>
+                  </span>
+
+                  <img
+                    src={book.coverImage.url}
+                    alt={book.coverImage.alt}
+                    class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                </div>
+
+                <div class="flex flex-grow flex-col p-5 pb-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <h2 class="line-clamp-1 text-lg heading-600 text-cocoa transition-colors group-hover:text-coral">
+                      {book.title}
+                    </h2>
+                    <span class="shrink-0 text-sm font-bold text-coral">{formatPrice(book.price)}</span>
+                  </div>
+
+                  <p class="mt-1.5 line-clamp-2 flex-grow text-xs body-500 text-cocoa-muted">
+                    {book.shortDescription}
+                  </p>
+
+                  <div class="mt-3 flex flex-wrap gap-1.5">
+                    <span class="rounded-full bg-sky-soft/50 px-2.5 py-0.5 text-[11px] font-bold text-cocoa">
+                      {book.ageRange}
+                    </span>
+                    <span class="rounded-full bg-mint/60 px-2.5 py-0.5 text-[11px] font-bold text-mint-dark">
+                      {book.pageCount} páginas
+                    </span>
+                  </div>
+                </div>
+              </a>
+
+              {/* Controles rápidos no rodapé do card: Estoque + Toggle Disponível + Excluir */}
+              <div class="flex flex-wrap items-center justify-between gap-2 border-t border-stitch/40 bg-cream/40 px-4 py-3">
+                <div class="flex items-center gap-1.5" title="Quantidade em estoque">
+                  <span class="text-[11px] font-bold text-cocoa-muted">Qtd:</span>
+                  <button
+                    type="button"
+                    data-stock-dec={book.id}
+                    aria-label={`Diminuir estoque de ${book.title}`}
+                    class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-stitch bg-white text-xs font-bold text-cocoa hover:border-coral hover:text-coral"
+                  >
+                    -
+                  </button>
+                  <span
+                    data-stock-value
+                    class="min-w-[1.5rem] text-center text-xs font-bold text-cocoa"
+                  >
+                    {book.stockQuantity}
+                  </span>
+                  <button
+                    type="button"
+                    data-stock-inc={book.id}
+                    aria-label={`Aumentar estoque de ${book.title}`}
+                    class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-stitch bg-white text-xs font-bold text-cocoa hover:border-coral hover:text-coral"
+                  >
+                    +
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-toggle-available={book.id}
+                    class={`cursor-pointer rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                      book.isAvailable
+                        ? 'bg-amber-50 text-amber-700 hover:bg-amber-100'
+                        : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                    }`}
+                  >
+                    {book.isAvailable ? 'Pausar' : 'Ativar'}
+                  </button>
+
+                  <button
+                    type="button"
+                    data-delete-book={book.id}
+                    data-book-title={book.title}
+                    title={`Excluir ${book.title}`}
+                    aria-label={`Excluir ${book.title}`}
+                    class="inline-flex cursor-pointer items-center justify-center rounded-full bg-rose-50 p-2 text-rose-600 transition-colors hover:bg-rose-100"
+                  >
+                    <Trash class="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    )
+  }
+</AdminLayout>
+
+<script>
+  import { confirmDialog, showToast } from '@/lib/adminClient';
+  import { supabase } from '@/lib/supabase';
+
+  function syncCardVisualStatus(card: HTMLElement) {
+    const isAvailable = card.dataset.available === 'true';
+    const stock = Number.parseInt(card.dataset.stock || '0', 10);
+    const effective = isAvailable && stock > 0;
+
+    const badge = card.querySelector('[data-status-badge]');
+    const ping = card.querySelector('[data-status-ping]');
+    const dot = card.querySelector('[data-status-dot]');
+    const text = card.querySelector('[data-status-text]');
+    const stockEl = card.querySelector('[data-stock-value]');
+    const toggleBtn = card.querySelector<HTMLButtonElement>('[data-toggle-available]');
+
+    if (stockEl) stockEl.textContent = String(stock);
+
+    badge?.classList.toggle('text-emerald-700', effective);
+    badge?.classList.toggle('text-rose-700', !effective);
+
+    ping?.classList.toggle('bg-emerald-400', effective);
+    ping?.classList.toggle('bg-rose-400', !effective);
+
+    dot?.classList.toggle('bg-emerald-500', effective);
+    dot?.classList.toggle('bg-rose-500', !effective);
+
+    if (text) text.textContent = effective ? 'Disponível' : 'Indisponível';
+
+    if (toggleBtn) {
+      toggleBtn.textContent = isAvailable ? 'Pausar' : 'Ativar';
+      toggleBtn.classList.toggle('bg-amber-50', isAvailable);
+      toggleBtn.classList.toggle('text-amber-700', isAvailable);
+      toggleBtn.classList.toggle('hover:bg-amber-100', isAvailable);
+      toggleBtn.classList.toggle('bg-emerald-50', !isAvailable);
+      toggleBtn.classList.toggle('text-emerald-700', !isAvailable);
+      toggleBtn.classList.toggle('hover:bg-emerald-100', !isAvailable);
+    }
+  }
+
+  function initAdminCardActions() {
+    const grid = document.getElementById('admin-books-grid');
+    const emptyState = document.getElementById('admin-books-empty');
+
+    // Excluir com modal DaisyUI
+    document.querySelectorAll<HTMLButtonElement>('[data-delete-book]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!supabase) return;
+        const bookId = btn.dataset.deleteBook;
+        const bookTitle = btn.dataset.bookTitle || 'este livro';
+        if (!bookId) return;
+
+        const confirmed = await confirmDialog({
+          title: 'Excluir livro',
+          message: `Tem certeza que deseja excluir "${bookTitle}"? Essa ação remove o livro do catálogo.`,
+          confirmLabel: 'Sim, excluir',
+          danger: true,
+        });
+        if (!confirmed) return;
+
+        btn.disabled = true;
+        const { error } = await supabase.from('books').delete().eq('id', bookId);
+
+        if (error) {
+          showToast('Não foi possível excluir o livro. Tente novamente.', 'error');
+          btn.disabled = false;
+          return;
+        }
+
+        document.querySelector(`[data-admin-book-card="${bookId}"]`)?.remove();
+        showToast(`"${bookTitle}" foi removido do catálogo.`, 'success');
+
+        if (grid && grid.querySelectorAll('[data-admin-book-card]').length === 0) {
+          grid.classList.add('hidden');
+          emptyState?.classList.remove('hidden');
+        }
+      });
+    });
+
+    // Alternar disponibilidade
+    document.querySelectorAll<HTMLButtonElement>('[data-toggle-available]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!supabase) return;
+        const bookId = btn.dataset.toggleAvailable;
+        const card = document.querySelector<HTMLElement>(`[data-admin-book-card="${bookId}"]`);
+        if (!bookId || !card) return;
+
+        const nextAvailable = card.dataset.available !== 'true';
+        btn.disabled = true;
+
+        const { error } = await supabase
+          .from('books')
+          .update({ is_available: nextAvailable, updated_at: new Date().toISOString() })
+          .eq('id', bookId);
+
+        btn.disabled = false;
+
+        if (error) {
+          showToast('Erro ao atualizar disponibilidade. Confira se rodou o SQL atualizado.', 'error');
+          return;
+        }
+
+        card.dataset.available = String(nextAvailable);
+        syncCardVisualStatus(card);
+        showToast(nextAvailable ? 'Livro marcado como disponível!' : 'Livro marcado como esgotado.', 'info');
+      });
+    });
+
+    // Controle de quantidade (- / +)
+    const updateStock = async (bookId: string, delta: number) => {
+      if (!supabase) return;
+      const card = document.querySelector<HTMLElement>(`[data-admin-book-card="${bookId}"]`);
+      if (!card) return;
+
+      const current = Number.parseInt(card.dataset.stock || '0', 10);
+      const next = Math.max(0, current + delta);
+      if (next === current) return;
+
+      const { error } = await supabase
+        .from('books')
+        .update({ stock_quantity: next, updated_at: new Date().toISOString() })
+        .eq('id', bookId);
+
+      if (error) {
+        showToast('Erro ao atualizar estoque. Confira se rodou o SQL atualizado.', 'error');
+        return;
+      }
+
+      card.dataset.stock = String(next);
+      syncCardVisualStatus(card);
+      showToast(
+        next === 0 ? 'Estoque zerado! Livro exibido como esgotado.' : `Estoque atualizado para ${next}.`,
+        next === 0 ? 'info' : 'success'
+      );
+    };
+
+    document.querySelectorAll<HTMLButtonElement>('[data-stock-dec]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.stockDec) updateStock(btn.dataset.stockDec, -1);
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-stock-inc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.stockInc) updateStock(btn.dataset.stockInc, 1);
+      });
+    });
+  }
+
+  initAdminCardActions();
+</script>
