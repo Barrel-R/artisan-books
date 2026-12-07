@@ -1,0 +1,96 @@
+---
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import Heart from '@lucide/astro/icons/heart';
+import MessageCircle from '@lucide/astro/icons/message-circle';
+import Sparkles from '@lucide/astro/icons/sparkles';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BookshelfHeader from '@/components/BookshelfHeader.astro';
+import BookshelfFooter from '@/components/BookshelfFooter.astro';
+import { buildWhatsAppUrl } from '@/lib/format';
+import { getSiteSettings } from '@/lib/supabase';
+
+const settings = await getSiteSettings();
+const whatsappUrl = buildWhatsAppUrl(settings.whatsappNumber, settings.customOrderMessage);
+const paragraphs = settings.aboutText
+  .split(/\n+/)
+  .map((p) => p.trim())
+  .filter(Boolean);
+---
+
+<BaseLayout
+  title={`${settings.aboutTitle} — ${settings.siteName}`}
+  description={paragraphs[0] || settings.tagline}
+  image={settings.aboutImageUrl || settings.heroImageUrl}
+>
+  <BookshelfHeader settings={settings} activePage="about" />
+
+  <main class="container mx-auto px-4 py-10 md:py-16">
+    <div class="mx-auto max-w-4xl">
+      <a
+        href="/"
+        class="mb-6 inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold text-cocoa-muted transition-colors hover:bg-butter/40 hover:text-cocoa"
+      >
+        <ArrowLeft class="h-4 w-4" />
+        Voltar para a vitrine
+      </a>
+
+      <section class="rounded-[32px] bg-white p-3 shadow-sm">
+        <div class="rounded-[24px] border-2 border-dashed border-stitch p-6 md:p-10">
+          <div class="grid grid-cols-1 items-center gap-8 md:grid-cols-12">
+            <div class={settings.aboutImageUrl ? 'md:col-span-7' : 'md:col-span-12'}>
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-butter px-3.5 py-1 text-xs font-bold text-cocoa">
+                <Heart class="h-3.5 w-3.5 text-coral" />
+                Nossa História
+              </span>
+
+              <h1 class="mt-4 text-3xl heading-700 text-cocoa md:text-4xl">
+                {settings.aboutTitle}
+              </h1>
+
+              <div class="mt-5 space-y-4 text-base leading-relaxed body-500 text-cocoa-muted">
+                {paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+              </div>
+
+              <div class="mt-8 flex flex-wrap gap-3">
+                <a
+                  href="/#vitrine"
+                  class="inline-flex items-center gap-2 rounded-full bg-coral px-6 py-3 text-sm font-bold text-white shadow-xs transition-colors hover:bg-coral-dark"
+                >
+                  <Sparkles class="h-4 w-4" />
+                  Ver a vitrine
+                </a>
+
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-2 rounded-full border-2 border-coral/60 bg-white px-6 py-3 text-sm font-bold text-coral transition-colors hover:bg-coral/5"
+                >
+                  <MessageCircle class="h-4 w-4" />
+                  Falar pelo WhatsApp
+                </a>
+              </div>
+            </div>
+
+            {
+              settings.aboutImageUrl && (
+                <div class="md:col-span-5">
+                  <div class="relative p-2">
+                    <div class="absolute inset-0 -rotate-2 rounded-3xl bg-sky-soft" aria-hidden="true" />
+                    <img
+                      src={settings.aboutImageUrl}
+                      alt={settings.aboutTitle}
+                      class="relative z-10 aspect-[4/5] w-full rounded-3xl object-cover shadow-md"
+                    />
+                  </div>
+                </div>
+              )
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <BookshelfFooter settings={settings} />
+</BaseLayout>

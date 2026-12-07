@@ -1,0 +1,59 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '@/styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  image?: string;
+}
+
+const {
+  title,
+  description = 'Livros artesanais feitos à mão para mentes curiosas — Gatinha Arteira.',
+  image = '/images/book-placeholder.svg',
+} = Astro.props;
+
+const resolvedImage = image.startsWith('http')
+  ? image
+  : Astro.site
+    ? new URL(image, Astro.site).toString()
+    : image;
+---
+
+<!doctype html>
+<html lang="pt-BR" data-theme="gatinha">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={resolvedImage} />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={resolvedImage} />
+
+    <link rel="icon" type="image/jpeg" href="/images/logo-gatinha-arteira.jpg" />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.bunny.net" />
+    <link
+      href="https://fonts.bunny.net/css?family=raleway:300,400,500,600|cherry-swash:400|fredoka:400,500,600,700"
+      rel="stylesheet"
+    />
+
+    <ClientRouter />
+  </head>
+  <body class="min-h-screen bg-cream text-cocoa antialiased">
+    <slot />
+  </body>
+</html>

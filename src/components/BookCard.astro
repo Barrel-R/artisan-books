@@ -1,0 +1,171 @@
+---
+import ChevronLeft from '@lucide/astro/icons/chevron-left';
+import ChevronRight from '@lucide/astro/icons/chevron-right';
+import Sparkles from '@lucide/astro/icons/sparkles';
+import { formatPrice, getCardBgClass } from '@/lib/format';
+import type { Book } from '@/types/book';
+
+interface Props {
+  book: Book;
+}
+
+const { book } = Astro.props;
+const bgClass = getCardBgClass(book.cardColor);
+const categorySlugs = book.categories.map((cat) => cat.slug).join(',');
+const normalize = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+const searchText = normalize(
+  [
+    book.title,
+    book.shortDescription,
+    book.ageRange,
+    ...book.categories.map((cat) => cat.name),
+  ].join(' ')
+);
+
+const images = [book.coverImage, ...book.gallery].map((img) => ({
+  url: img.url,
+  alt: img.alt,
+}));
+const hasMultipleImages = images.length > 1;
+const isSoldOut = !book.isAvailable || book.stockQuantity <= 0;
+---
+
+<article
+  data-book-card
+  data-categories={categorySlugs}
+  data-featured={book.featured ? 'true' : 'false'}
+  data-search-text={searchText}
+  class="group rounded-[28px] bg-white p-2 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg"
+>
+  <div class="flex h-full flex-col rounded-[22px] border-2 border-dashed border-stitch p-3.5 transition-colors duration-300 group-hover:border-coral/70">
+    <!-- Área da imagem / Carrossel deslizante -->
+    <div
+      data-card-carousel
+      data-count={images.length}
+      data-index="0"
+      class={`relative overflow-hidden rounded-2xl ${bgClass}`}
+    >
+      {
+        book.featured && (
+          <span class="pointer-events-none absolute top-3 left-3 z-20 inline-flex items-center gap-1 rounded-full bg-butter px-3 py-1 text-xs font-bold text-cocoa shadow-xs">
+            <Sparkles class="h-3.5 w-3.5" />
+            Novidade
+          </span>
+        )
+      }
+
+      <a
+        href={`/livro/${book.slug}`}
+        class="block h-[240px] w-full overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+      >
+        <div
+          data-carousel-track
+          class="flex h-full w-full transition-transform duration-300 ease-out will-change-transform"
+        >
+          {
+            images.map((img, idx) => (
+              <img
+                src={img.url}
+                alt={img.alt}
+                loading={idx === 0 ? 'lazy' : 'eager'}
+                decoding="async"
+                class={`h-full w-full shrink-0 object-cover transition-transform duration-500 group-hover:scale-[1.03] ${
+                  isSoldOut ? 'grayscale opacity-70' : ''
+                }`}
+              />
+            ))
+          }
+        </div>
+      </a>
+
+      {
+        isSoldOut && (
+          <div class="pointer-events-none absolute inset-0 z-15 flex items-center justify-center bg-cocoa/35 backdrop-blur-[1px]">
+            <span class="-rotate-6 rounded-full border-2 border-white/90 bg-cocoa/90 px-5 py-1.5 text-sm font-bold tracking-wider text-white uppercase shadow-md">
+              Esgotado
+            </span>
+          </div>
+        )
+      }
+
+      {
+        hasMultipleImages && (
+          <>
+            <button
+              type="button"
+              data-carousel-prev
+              aria-label={`Foto anterior de ${book.title}`}
+              class="absolute top-1/2 left-2 z-20 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/90 text-cocoa shadow-sm transition-all hover:bg-white hover:text-coral focus:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+            >
+              <ChevronLeft class="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              data-carousel-next
+              aria-label={`Próxima foto de ${book.title}`}
+              class="absolute top-1/2 right-2 z-20 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/90 text-cocoa shadow-sm transition-all hover:bg-white hover:text-coral focus:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+            >
+              <ChevronRight class="h-4 w-4" />
+            </button>
+
+            <div
+              class="absolute bottom-2.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-cocoa/35 px-2.5 py-1 backdrop-blur-[2px]"
+              aria-label="Indicadores de fotos"
+            >
+              {images.map((_, idx) => (
+                <button
+                  type="button"
+                  data-carousel-dot={idx}
+                  aria-label={`Ver foto ${idx + 1}`}
+                  class={`h-2 cursor-pointer rounded-full transition-all ${
+                    idx === 0 ? 'w-4 bg-white' : 'w-2 bg-white/60 hover:bg-white/90'
+                  }`}
+                />
+              ))}
+            </div>
+          </>
+        )
+      }
+    </div>
+
+    <!-- Conteúdo do card -->
+    <a
+      href={`/livro/${book.slug}`}
+      class="flex flex-grow flex-col pt-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+    >
+      <div class="flex items-start justify-between gap-2">
+        <h3 class="line-clamp-1 text-xl heading-600 text-cocoa transition-colors group-hover:text-coral">
+          {book.title}
+        </h3>
+        <span class="shrink-0 text-base heading-600 text-coral">
+          {formatPrice(book.price)}
+        </span>
+      </div>
+
+      <p class="mt-1 text-xs font-semibold text-cocoa-muted/90">
+        {book.pageCount > 0 ? `${book.pageCount} páginas · ` : ''}{book.ageRange}
+      </p>
+
+      <p class="mt-2.5 line-clamp-2 flex-grow text-sm leading-relaxed body-500 text-cocoa-muted">
+        {book.shortDescription}
+      </p>
+
+      <div class="mt-5">
+        <span
+          class={`block w-full rounded-full py-2.5 text-center text-sm font-bold shadow-xs transition-colors ${
+            isSoldOut
+              ? 'bg-stitch/70 text-cocoa-muted'
+              : 'bg-coral text-white group-hover:bg-coral-dark'
+          }`}
+        >
+          {isSoldOut ? 'Esgotado' : 'Quero este livro'}
+        </span>
+      </div>
+    </a>
+  </div>
+</article>

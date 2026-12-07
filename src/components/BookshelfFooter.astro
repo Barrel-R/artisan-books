@@ -1,0 +1,70 @@
+---
+import MessageCircle from '@lucide/astro/icons/message-circle';
+import { buildInstagramUrl, buildWhatsAppUrl } from '@/lib/format';
+import type { SiteSettings } from '@/types/book';
+
+interface Props {
+  settings: SiteSettings;
+}
+
+const { settings } = Astro.props;
+const orderHref = buildWhatsAppUrl(settings.whatsappNumber, settings.defaultOrderMessage);
+const instagramHref = buildInstagramUrl(settings.instagramHandle);
+const currentYear = new Date().getFullYear();
+---
+
+<footer class="bg-cream">
+  <section class="container mx-auto px-4 py-16 text-center md:py-20">
+    <h2 class="text-2xl heading-700 text-cocoa md:text-3xl">
+      {settings.whyTitle}
+    </h2>
+    <p class="mx-auto mt-4 max-w-2xl text-base leading-relaxed body-500 text-cocoa-muted">
+      {settings.whyText}
+    </p>
+
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-4">
+      <a
+        href={orderHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-2 rounded-full bg-coral px-7 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-coral-dark"
+      >
+        <MessageCircle class="h-4 w-4" />
+        Pedir pelo WhatsApp
+      </a>
+
+      {
+        instagramHref !== '#' && (
+          <a
+            href={instagramHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center rounded-full border border-stitch bg-white px-6 py-3.5 text-sm font-bold text-cocoa transition-colors hover:border-coral hover:text-coral"
+          >
+            @{settings.instagramHandle.replace(/^@/, '')}
+          </a>
+        )
+      }
+    </div>
+  </section>
+
+  <div class="border-t border-stitch/60 py-6">
+    <div class="container mx-auto flex flex-col items-center justify-between gap-3 px-4 text-xs font-medium text-cocoa-muted sm:flex-row">
+      <p>
+        © {currentYear} {settings.siteName}. Feito à mão, com amor, por{' '}
+        <a
+          href="https://github.com/Barrel-R"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-bold text-cocoa underline decoration-coral/60 underline-offset-2 transition-colors hover:text-coral"
+        >
+          Henrique Barrel
+        </a>
+      </p>
+      <div class="flex items-center gap-4">
+        <a href="/#vitrine" class="hover:text-coral">Vitrine</a>
+        <a href="/sobre" class="hover:text-coral">Sobre</a>
+      </div>
+    </div>
+  </div>
+</footer>

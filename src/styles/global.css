@@ -1,0 +1,143 @@
+@import "tailwindcss";
+@plugin "daisyui";
+
+@plugin "daisyui/theme" {
+  name: "gatinha";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-base-100: #ffffff;
+  --color-base-200: #fffbf5;
+  --color-base-300: #f3ece2;
+  --color-base-content: #3d261c;
+
+  --color-primary: #e56b6f;
+  --color-primary-content: #ffffff;
+  --color-secondary: #fde08d;
+  --color-secondary-content: #3d261c;
+  --color-accent: #c3ecd9;
+  --color-accent-content: #14533c;
+  --color-neutral: #3d261c;
+  --color-neutral-content: #fffbf5;
+
+  --color-info: #0284c7;
+  --color-info-content: #ffffff;
+  --color-success: #16a34a;
+  --color-success-content: #ffffff;
+  --color-warning: #d97706;
+  --color-warning-content: #ffffff;
+  --color-error: #e11d48;
+  --color-error-content: #ffffff;
+
+  --radius-selector: 9999px;
+  --radius-field: 0.75rem;
+  --radius-box: 1.5rem;
+  --border: 1px;
+}
+
+@theme {
+  /* Paleta Papel & Feltro */
+  --color-cream: #fffbf5;
+  --color-cocoa: #3d261c;
+  --color-cocoa-muted: #6b5a50;
+  --color-coral: #e56b6f;
+  --color-coral-dark: #d45a5e;
+  --color-butter: #fde08d;
+  --color-mint: #c3ecd9;
+  --color-mint-dark: #14533c;
+  --color-sky-soft: #b7def8;
+  --color-stitch: #d8cfc4;
+
+  /* Cores legadas de compatibilidade */
+  --color-seasalt: #f5f8f6;
+  --color-primary: #eff2f5;
+  --color-secondary: #faaecd;
+  --color-tertiary: #5cc8f3;
+  --color-light-tertiary: #e3eff6;
+
+  /* Fontes preservadas */
+  --font-heading: 'Fredoka', sans-serif;
+  --font-body: 'Raleway', sans-serif;
+  --font-display: 'Cherry Swash', serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background-color: var(--color-cream);
+    color: var(--color-cocoa);
+  }
+
+  select,
+  select option {
+    background-color: #ffffff;
+    color: var(--color-cocoa);
+    opacity: 1;
+  }
+}
+
+.cherry-swash {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+.heading-400 {
+  font-family: var(--font-heading);
+  font-weight: 400;
+}
+
+.heading-500 {
+  font-family: var(--font-heading);
+  font-weight: 500;
+}
+
+.heading-600 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+}
+
+.heading-700 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+}
+
+.body-400 {
+  font-family: var(--font-body);
+  font-weight: 400;
+}
+
+.body-500 {
+  font-family: var(--font-body);
+  font-weight: 500;
+}
+
+.body-600 {
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+@keyframes book-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-book-enter {
+  animation: book-card-enter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-book-enter {
+    animation: none;
+  }
+}

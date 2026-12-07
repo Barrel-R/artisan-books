@@ -1,0 +1,443 @@
+---
+import Search from '@lucide/astro/icons/search';
+import X from '@lucide/astro/icons/x';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BookshelfHeader from '@/components/BookshelfHeader.astro';
+import BookCard from '@/components/BookCard.astro';
+import BookshelfFooter from '@/components/BookshelfFooter.astro';
+import { buildWhatsAppUrl } from '@/lib/format';
+import { getBooks, getCategories, getSiteSettings, isSupabaseConfigured } from '@/lib/supabase';
+
+const [books, categories, settings] = await Promise.all([
+  getBooks(),
+  getCategories(),
+  getSiteSettings(),
+]);
+
+const hasFeatured = books.some((book) => book.featured);
+const heroImage = settings.heroImageUrl || books[0]?.coverImage.url || '/images/book-placeholder.svg';
+const customOrderHref = buildWhatsAppUrl(settings.whatsappNumber, settings.customOrderMessage);
+
+// Destaca "colar, descolar" em coral caso o título contenha a expressão
+const highlightPhrase = 'colar, descolar';
+const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
+  ? settings.heroTitle.split(new RegExp(`(${highlightPhrase})`, 'i'))
+  : [settings.heroTitle];
+---
+
+<BaseLayout title={`${settings.siteName} — Catálogo de Livros Infantis Artesanais`} description={settings.tagline}>
+  <BookshelfHeader settings={settings} activePage="home" />
+
+  <main>
+    {
+      import.meta.env.DEV && !isSupabaseConfigured && (
+        <div class="container mx-auto px-4 pt-6">
+          <div
+            role="status"
+            class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm text-amber-800"
+          >
+            <strong>Supabase não configurado:</strong> defina{' '}
+            <code class="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs">PUBLIC_SUPABASE_URL</code> e{' '}
+            <code class="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs">PUBLIC_SUPABASE_ANON_KEY</code> no arquivo{' '}
+            <code class="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs">.env</code>.
+          </div>
+        </div>
+      )
+    }
+
+    <!-- Hero em 2 colunas -->
+    <section class="container mx-auto px-4 pt-10 pb-14 md:pt-14 md:pb-20">
+      <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+        <div class="lg:col-span-6">
+          <span class="inline-block rounded-full bg-butter px-4 py-1.5 text-xs font-bold text-cocoa shadow-2xs">
+            {settings.heroBadge}
+          </span>
+
+          <h1 class="mt-5 text-4xl leading-tight heading-700 text-cocoa md:text-5xl">
+            {
+              heroParts.map((part) =>
+                part.toLowerCase() === highlightPhrase ? (
+                  <span class="text-coral">{part}</span>
+                ) : (
+                  part
+                )
+              )
+            }
+          </h1>
+
+          <p class="mt-5 max-w-xl text-base leading-relaxed body-500 text-cocoa-muted md:text-lg">
+            {settings.tagline}
+          </p>
+
+          <div class="mt-8 flex flex-wrap items-center gap-3.5">
+            <a
+              href="#vitrine"
+              class="inline-flex items-center justify-center rounded-full bg-coral px-7 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-coral-dark"
+            >
+              Ver a vitrine
+            </a>
+
+            <a
+              href={customOrderHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center rounded-full border-2 border-coral/60 bg-white px-7 py-3.5 text-sm font-bold text-coral transition-colors hover:bg-coral/5"
+            >
+              Encomendar personalizado
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6">
+          <div class="relative mx-auto max-w-lg p-3">
+            <div class="absolute inset-0 -rotate-2 rounded-3xl bg-sky-soft" aria-hidden="true" />
+            <img
+              src={heroImage}
+              alt={`Livro artesanal ${settings.siteName}`}
+              class="relative z-10 aspect-[4/3] w-full rounded-3xl object-cover shadow-md"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vitrine -->
+    <section id="vitrine" aria-labelledby="catalog-heading" class="container mx-auto scroll-mt-20 px-4 py-10 md:py-14">
+      <div class="mb-10 text-center">
+        <h2 id="catalog-heading" class="text-3xl heading-700 text-cocoa md:text-4xl">
+          Nossa vitrine
+        </h2>
+        <p class="mt-2 text-sm body-500 text-cocoa-muted md:text-base">
+          Todos os modelos podem ganhar nome, cores e personagens novos.
+        </p>
+
+        {
+          books.length > 0 && (
+            <>
+              <!-- Campo de busca -->
+              <div class="relative mx-auto mt-6 max-w-md">
+                <Search
+                  aria-hidden="true"
+                  class="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-cocoa-muted"
+                />
+                <input
+                  id="catalog-search-input"
+                  type="search"
+                  autocomplete="off"
+                  placeholder="Buscar por tema ou nome (ex: Sonic, Barbie, Princesas)..."
+                  aria-label="Buscar livros no catálogo"
+                  class="w-full rounded-full border border-stitch bg-white py-2.5 pr-10 pl-10 text-sm text-cocoa shadow-2xs outline-none transition placeholder:text-cocoa-muted/70 focus:border-coral focus:ring-2 focus:ring-coral/20"
+                />
+                <button
+                  id="catalog-search-clear"
+                  type="button"
+                  aria-label="Limpar busca"
+                  class="hidden absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer rounded-full p-1 text-cocoa-muted transition-colors hover:bg-butter/50 hover:text-cocoa"
+                >
+                  <X class="h-4 w-4" />
+                </button>
+              </div>
+
+              <div
+                role="tablist"
+                aria-label="Filtrar livros por categoria"
+                class="mt-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-3xl border border-stitch/70 bg-white p-1.5 shadow-2xs"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                  data-filter-btn
+                  data-filter="all"
+                  class="cursor-pointer rounded-full bg-coral px-4 py-2 text-xs font-bold text-white shadow-xs transition-all sm:text-sm"
+                >
+                  Todos os livros
+                </button>
+
+                {
+                  hasFeatured && (
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected="false"
+                      data-filter-btn
+                      data-filter="featured"
+                      class="cursor-pointer rounded-full px-4 py-2 text-xs font-bold text-cocoa-muted transition-all hover:bg-butter/40 hover:text-cocoa sm:text-sm"
+                    >
+                      Novidades
+                    </button>
+                  )
+                }
+
+                {
+                  categories.map((category) => (
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected="false"
+                      data-filter-btn
+                      data-filter={category.slug}
+                      class="cursor-pointer rounded-full px-4 py-2 text-xs font-bold text-cocoa-muted transition-all hover:bg-butter/40 hover:text-cocoa sm:text-sm"
+                    >
+                      {category.name}
+                    </button>
+                  ))
+                }
+              </div>
+            </>
+          )
+        }
+      </div>
+
+      {
+        books.length === 0 ? (
+          <div class="rounded-3xl border-2 border-dashed border-stitch bg-white/80 px-6 py-14 text-center">
+            <p class="text-base font-semibold text-cocoa">
+              Nenhum livro disponível no catálogo no momento.
+            </p>
+            {import.meta.env.DEV && (
+              <p class="mx-auto mt-2 max-w-lg text-xs text-cocoa-muted">
+                Se você ainda não populou o banco, execute <code class="font-mono">supabase/schema.sql</code> e{' '}
+                <code class="font-mono">supabase/seed.sql</code> no SQL Editor do Supabase, ou cadastre livros em{' '}
+                <a href="/admin" class="font-bold text-coral underline">/admin</a>.
+              </p>
+            )}
+          </div>
+        ) : (
+          <>
+            <div id="books-grid" class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+              {books.map((book) => <BookCard book={book} />)}
+            </div>
+
+            <p
+              id="empty-filter-state"
+              class="hidden rounded-3xl border-2 border-dashed border-stitch bg-white/80 py-12 text-center text-base body-500 text-cocoa-muted"
+            >
+              Nenhum livro encontrado nesta categoria no momento.
+            </p>
+          </>
+        )
+      }
+    </section>
+
+    <!-- Como funciona a encomenda -->
+    <section class="mt-10 bg-mint py-16 md:py-20">
+      <div class="container mx-auto px-4">
+        <h2 class="text-center text-2xl heading-700 text-mint-dark md:text-3xl">
+          Como funciona a encomenda
+        </h2>
+
+        <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div class="rounded-3xl bg-white p-7 text-center shadow-xs">
+            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-coral text-lg heading-700 text-white">
+              1
+            </div>
+            <h3 class="mt-4 text-lg heading-600 text-cocoa">Escolha o tema</h3>
+            <p class="mt-2 text-sm leading-relaxed body-500 text-cocoa-muted">
+              Comece por um livro da vitrine ou conte sua ideia para criarmos juntos.
+            </p>
+          </div>
+
+          <div class="rounded-3xl bg-white p-7 text-center shadow-xs">
+            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-coral text-lg heading-700 text-white">
+              2
+            </div>
+            <h3 class="mt-4 text-lg heading-600 text-cocoa">Personalize</h3>
+            <p class="mt-2 text-sm leading-relaxed body-500 text-cocoa-muted">
+              Nome na capa, cores, personagens favoritos e até o pet da família.
+            </p>
+          </div>
+
+          <div class="rounded-3xl bg-white p-7 text-center shadow-xs">
+            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-coral text-lg heading-700 text-white">
+              3
+            </div>
+            <h3 class="mt-4 text-lg heading-600 text-cocoa">Feito à mão</h3>
+            <p class="mt-2 text-sm leading-relaxed body-500 text-cocoa-muted">
+              Cada página é costurada com carinho, peça por peça, pronta para encantar.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <BookshelfFooter settings={settings} />
+</BaseLayout>
+
+<script>
+  function normalizeQuery(value: string): string {
+    return value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  function initCatalogFilters() {
+    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-filter-btn]');
+    const cards = document.querySelectorAll<HTMLElement>('[data-book-card]');
+    const searchInput = document.getElementById('catalog-search-input') as HTMLInputElement | null;
+    const clearBtn = document.getElementById('catalog-search-clear');
+    const emptyState = document.getElementById('empty-filter-state');
+
+    if (!buttons.length || !cards.length) return;
+
+    const activeClasses = ['bg-coral', 'text-white', 'shadow-xs'];
+    const inactiveClasses = ['text-cocoa-muted', 'hover:bg-butter/40', 'hover:text-cocoa'];
+
+    let activeCategory = 'all';
+    let searchTimeout: number | undefined;
+
+    const applyFilters = (animate = true) => {
+      const query = normalizeQuery(searchInput?.value || '');
+      let visibleIndex = 0;
+
+      cards.forEach((card) => {
+        const categories = (card.dataset.categories || '').split(',').filter(Boolean);
+        const isFeatured = card.dataset.featured === 'true';
+        const searchText = card.dataset.searchText || '';
+
+        const matchesCategory =
+          activeCategory === 'all' ||
+          (activeCategory === 'featured' && isFeatured) ||
+          categories.includes(activeCategory);
+
+        const matchesSearch = !query || searchText.includes(query);
+        const isVisible = matchesCategory && matchesSearch;
+
+        card.classList.toggle('hidden', !isVisible);
+        card.classList.remove('animate-book-enter');
+        card.style.animationDelay = '';
+
+        if (isVisible) {
+          if (animate) {
+            void card.offsetWidth;
+            card.style.animationDelay = `${Math.min(visibleIndex * 35, 280)}ms`;
+            card.classList.add('animate-book-enter');
+          }
+          visibleIndex += 1;
+        }
+      });
+
+      if (emptyState) {
+        emptyState.classList.toggle('hidden', visibleIndex > 0);
+        if (visibleIndex === 0) {
+          emptyState.textContent = query
+            ? `Nenhum livro encontrado para "${searchInput?.value.trim()}".`
+            : 'Nenhum livro encontrado nesta categoria no momento.';
+        }
+      }
+    };
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeCategory = btn.dataset.filter || 'all';
+
+        buttons.forEach((other) => {
+          const isCurrent = other === btn;
+          other.setAttribute('aria-selected', String(isCurrent));
+          activeClasses.forEach((cls) => other.classList.toggle(cls, isCurrent));
+          inactiveClasses.forEach((cls) => other.classList.toggle(cls, !isCurrent));
+        });
+
+        applyFilters(true);
+      });
+    });
+
+    searchInput?.addEventListener('input', () => {
+      const hasText = Boolean(searchInput.value.trim());
+      clearBtn?.classList.toggle('hidden', !hasText);
+
+      window.clearTimeout(searchTimeout);
+      searchTimeout = window.setTimeout(() => {
+        applyFilters(true);
+      }, 140);
+    });
+
+    clearBtn?.addEventListener('click', () => {
+      if (!searchInput) return;
+      searchInput.value = '';
+      clearBtn.classList.add('hidden');
+      searchInput.focus();
+      applyFilters(true);
+    });
+  }
+
+  function initCardCarousels() {
+    const carousels = document.querySelectorAll<HTMLElement>('[data-card-carousel]');
+
+    carousels.forEach((carousel) => {
+      const count = Number.parseInt(carousel.dataset.count || '1', 10);
+      if (count < 2) return;
+
+      const track = carousel.querySelector<HTMLElement>('[data-carousel-track]');
+      const prevBtn = carousel.querySelector<HTMLButtonElement>('[data-carousel-prev]');
+      const nextBtn = carousel.querySelector<HTMLButtonElement>('[data-carousel-next]');
+      const dots = carousel.querySelectorAll<HTMLButtonElement>('[data-carousel-dot]');
+
+      if (!track) return;
+
+      let currentIndex = Number.parseInt(carousel.dataset.index || '0', 10) || 0;
+
+      const goTo = (nextIndex: number) => {
+        currentIndex = (nextIndex + count) % count;
+        carousel.dataset.index = String(currentIndex);
+        track.style.transform = `translateX(-${currentIndex * 100}%)`;
+
+        dots.forEach((dot, idx) => {
+          const isActive = idx === currentIndex;
+          dot.classList.toggle('w-4', isActive);
+          dot.classList.toggle('bg-white', isActive);
+          dot.classList.toggle('w-2', !isActive);
+          dot.classList.toggle('bg-white/60', !isActive);
+        });
+      };
+
+      prevBtn?.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        goTo(currentIndex - 1);
+      });
+
+      nextBtn?.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        goTo(currentIndex + 1);
+      });
+
+      dots.forEach((dot, idx) => {
+        dot.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          goTo(idx);
+        });
+      });
+
+      let touchStartX = 0;
+      carousel.addEventListener(
+        'touchstart',
+        (event) => {
+          touchStartX = event.changedTouches[0]?.clientX ?? 0;
+        },
+        { passive: true }
+      );
+      carousel.addEventListener(
+        'touchend',
+        (event) => {
+          const touchEndX = event.changedTouches[0]?.clientX ?? 0;
+          const diff = touchEndX - touchStartX;
+          if (Math.abs(diff) > 36) {
+            goTo(diff < 0 ? currentIndex + 1 : currentIndex - 1);
+          }
+        },
+        { passive: true }
+      );
+    });
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    initCatalogFilters();
+    initCardCarousels();
+  });
+</script>

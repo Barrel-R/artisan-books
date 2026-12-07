@@ -1,0 +1,317 @@
+---
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import BookOpen from '@lucide/astro/icons/book-open';
+import Clock from '@lucide/astro/icons/clock';
+import Layers from '@lucide/astro/icons/layers';
+import MessageCircle from '@lucide/astro/icons/message-circle';
+import Ruler from '@lucide/astro/icons/ruler';
+import Sparkles from '@lucide/astro/icons/sparkles';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BookshelfHeader from '@/components/BookshelfHeader.astro';
+import BookshelfFooter from '@/components/BookshelfFooter.astro';
+import { buildWhatsAppUrl, formatPrice, getCardBgClass } from '@/lib/format';
+import { getBookBySlug, getSiteSettings } from '@/lib/supabase';
+import type { BookImage } from '@/types/book';
+
+const { slug } = Astro.params;
+const book = slug ? await getBookBySlug(slug) : undefined;
+
+if (!book) {
+  return Astro.redirect('/');
+}
+
+const settings = await getSiteSettings();
+const bgClass = getCardBgClass(book.cardColor);
+
+const allImages: BookImage[] = [book.coverImage, ...book.gallery];
+const formattedPrice = formatPrice(book.price);
+const isSoldOut = !book.isAvailable || book.stockQuantity <= 0;
+
+const orderUrl = buildWhatsAppUrl(
+  settings.whatsappNumber,
+  isSoldOut
+    ? `Olá! Vi que o livro "${book.title}" está esgotado no site. Quando haverá reposição ou encomenda disponível?`
+    : `Olá! Tenho interesse em encomendar o livro "${book.title}" (${formattedPrice}).`
+);
+const customizeUrl = buildWhatsAppUrl(
+  settings.whatsappNumber,
+  `Olá! Gostaria de pedir uma customização para o livro "${book.title}".`
+);
+---
+
+<BaseLayout
+  title={`${book.title} — ${settings.siteName}`}
+  description={book.shortDescription}
+  image={book.coverImage.url}
+>
+  <BookshelfHeader settings={settings} activePage="book" />
+
+  <main class="container mx-auto px-4 py-8 md:py-12">
+    <div class="mb-6">
+      <a
+        href="/#vitrine"
+        class="inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold text-cocoa-muted transition-colors hover:bg-butter/40 hover:text-cocoa"
+      >
+        <ArrowLeft class="h-4 w-4" />
+        Voltar para a vitrine
+      </a>
+    </div>
+
+    <article class="rounded-[32px] bg-white p-3 shadow-sm">
+      <div class="rounded-[24px] border-2 border-dashed border-stitch p-5 md:p-9">
+        <div class="grid grid-cols-1 gap-10 lg:grid-cols-12">
+          <!-- Galeria de fotos -->
+          <div class="lg:col-span-5">
+            <div class={`relative overflow-hidden rounded-2xl p-4 ${bgClass}`}>
+              {
+                book.featured && (
+                  <span class="absolute top-4 left-4 z-10 inline-flex items-center gap-1 rounded-full bg-butter px-3 py-1 text-xs font-bold text-cocoa shadow-xs">
+                    <Sparkles class="h-3.5 w-3.5" />
+                    Novidade
+                  </span>
+                )
+              }
+              <img
+                id="main-book-image"
+                src={allImages[0].url}
+                alt={allImages[0].alt}
+                class={`mx-auto aspect-[4/3] w-full rounded-xl object-cover shadow-sm ${
+                  isSoldOut ? 'grayscale opacity-75' : ''
+                }`}
+              />
+              {
+                isSoldOut && (
+                  <div class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-cocoa/35 backdrop-blur-[1px]">
+                    <span class="-rotate-6 rounded-full border-2 border-white/90 bg-cocoa/90 px-6 py-2 text-base font-bold tracking-wider text-white uppercase shadow-md">
+                      Esgotado
+                    </span>
+                  </div>
+                )
+              }
+            </div>
+
+            <p id="main-image-caption" class="mt-2 min-h-5 text-center text-xs text-cocoa-muted">
+              {allImages[0].caption || ''}
+            </p>
+
+            {
+              allImages.length > 1 && (
+                <div class="mt-3 grid grid-cols-4 gap-2.5">
+                  {allImages.map((img, index) => (
+                    <button
+                      type="button"
+                      data-gallery-thumb
+                      data-src={img.url}
+                      data-alt={img.alt}
+                      data-caption={img.caption || ''}
+                      aria-label={`Ver foto ${index + 1} de ${book.title}`}
+                      class={`cursor-pointer overflow-hidden rounded-xl border-2 transition-all ${
+                        index === 0
+                          ? 'border-coral ring-2 ring-coral/25'
+                          : 'border-transparent opacity-80 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={img.url} alt={img.alt} class="aspect-square w-full object-cover" loading="lazy" />
+                    </button>
+                  ))}
+                </div>
+              )
+            }
+          </div>
+
+          <!-- Informações do livro -->
+          <div class="flex flex-col justify-between space-y-6 lg:col-span-7">
+            <div class="space-y-5">
+              <div class="flex flex-wrap items-center gap-2">
+                {
+                  book.categories.map((category) => (
+                    <span class="rounded-full bg-butter/60 px-3 py-1 text-xs font-bold text-cocoa">
+                      {category.name}
+                    </span>
+                  ))
+                }
+                <span class="rounded-full bg-sky-soft/60 px-3 py-1 text-xs font-bold text-cocoa">
+                  {book.ageRange}
+                </span>
+                {
+                  book.pageCount > 0 && (
+                    <span class="rounded-full bg-mint/70 px-3 py-1 text-xs font-bold text-mint-dark">
+                      {book.pageCount} páginas
+                    </span>
+                  )
+                }
+              </div>
+
+              <div>
+                <h1 class="text-3xl heading-700 text-cocoa md:text-4xl">{book.title}</h1>
+                <div class="mt-2 flex flex-wrap items-center gap-3">
+                  <p class="text-2xl heading-600 text-coral">{formattedPrice}</p>
+                  {
+                    isSoldOut && (
+                      <span class="rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-700">
+                        Esgotado no momento
+                      </span>
+                    )
+                  }
+                </div>
+              </div>
+
+              <div class="space-y-3 text-base leading-relaxed body-500 text-cocoa-muted">
+                <p class="font-semibold text-cocoa">{book.shortDescription}</p>
+                {book.longDescription && book.longDescription !== book.shortDescription && <p>{book.longDescription}</p>}
+              </div>
+
+              <!-- Especificações -->
+              <div class="rounded-2xl border border-stitch/60 bg-cream p-5">
+                <h2 class="mb-3 text-base heading-600 text-cocoa">Detalhes da confecção</h2>
+                <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                  {
+                    book.pageCount > 0 && (
+                      <div class="flex items-start gap-2.5">
+                        <BookOpen class="mt-0.5 h-4 w-4 shrink-0 text-coral" />
+                        <div>
+                          <dt class="font-bold text-cocoa">Páginas</dt>
+                          <dd class="text-cocoa-muted">{book.pageCount} páginas interativas</dd>
+                        </div>
+                      </div>
+                    )
+                  }
+
+                  {
+                    book.dimensions && (
+                      <div class="flex items-start gap-2.5">
+                        <Ruler class="mt-0.5 h-4 w-4 shrink-0 text-coral" />
+                        <div>
+                          <dt class="font-bold text-cocoa">Dimensões</dt>
+                          <dd class="text-cocoa-muted">{book.dimensions}</dd>
+                        </div>
+                      </div>
+                    )
+                  }
+
+                  {
+                    book.manufacturingTime && (
+                      <div class="flex items-start gap-2.5">
+                        <Clock class="mt-0.5 h-4 w-4 shrink-0 text-coral" />
+                        <div>
+                          <dt class="font-bold text-cocoa">Prazo de confecção</dt>
+                          <dd class="text-cocoa-muted">{book.manufacturingTime}</dd>
+                        </div>
+                      </div>
+                    )
+                  }
+
+                  {
+                    book.materials && (
+                      <div class="flex items-start gap-2.5 sm:col-span-2">
+                        <Layers class="mt-0.5 h-4 w-4 shrink-0 text-coral" />
+                        <div>
+                          <dt class="font-bold text-cocoa">Materiais</dt>
+                          <dd class="text-cocoa-muted">{book.materials}</dd>
+                        </div>
+                      </div>
+                    )
+                  }
+                </dl>
+              </div>
+            </div>
+
+            <!-- Ações de Encomenda -->
+            <div class="flex flex-col gap-3 pt-2 sm:flex-row">
+              <a
+                href={orderUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-coral px-6 py-3.5 text-base font-bold text-white shadow-sm transition-colors hover:bg-coral-dark"
+              >
+                <MessageCircle class="h-5 w-5" />
+                {isSoldOut ? 'Consultar reposição no WhatsApp' : 'Encomendar pelo WhatsApp'}
+              </a>
+
+              <a
+                href={customizeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex flex-1 items-center justify-center gap-2 rounded-full border-2 border-coral/60 bg-white px-6 py-3.5 text-base font-bold text-coral transition-colors hover:bg-coral/5"
+              >
+                <Sparkles class="h-5 w-5" />
+                Pedir customização
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {
+          book.videos.length > 0 && (
+            <section class="mt-10 border-t border-stitch/60 pt-8">
+              <h2 class="mb-4 text-xl heading-600 text-cocoa">Veja o livro em movimento</h2>
+              <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                {book.videos.map((video) => (
+                  <div class="overflow-hidden rounded-2xl bg-cream p-3">
+                    {video.isExternal ? (
+                      <a
+                        href={video.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="block rounded-xl bg-white p-6 text-center text-sm font-bold text-coral hover:bg-butter/20"
+                      >
+                        {video.title || 'Assistir vídeo do livro →'}
+                      </a>
+                    ) : (
+                      <video controls preload="metadata" class="w-full rounded-xl">
+                        <source src={video.url} />
+                        Seu navegador não suporta a reprodução de vídeo.
+                      </video>
+                    )}
+                    {video.title && !video.isExternal && (
+                      <p class="mt-2 text-center text-sm font-semibold text-cocoa-muted">{video.title}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )
+        }
+      </div>
+    </article>
+  </main>
+
+  <BookshelfFooter settings={settings} />
+</BaseLayout>
+
+<script>
+  function initBookGallery() {
+    const mainImage = document.getElementById('main-book-image') as HTMLImageElement | null;
+    const mainCaption = document.getElementById('main-image-caption');
+    const thumbs = document.querySelectorAll<HTMLButtonElement>('[data-gallery-thumb]');
+
+    if (!mainImage || !thumbs.length) return;
+
+    thumbs.forEach((thumb) => {
+      thumb.addEventListener('click', () => {
+        const src = thumb.dataset.src;
+        const alt = thumb.dataset.alt || '';
+        const caption = thumb.dataset.caption || '';
+
+        if (src) {
+          mainImage.src = src;
+          mainImage.alt = alt;
+        }
+        if (mainCaption) {
+          mainCaption.textContent = caption;
+        }
+
+        thumbs.forEach((item) => {
+          const isSelected = item === thumb;
+          item.classList.toggle('border-coral', isSelected);
+          item.classList.toggle('ring-2', isSelected);
+          item.classList.toggle('ring-coral/25', isSelected);
+          item.classList.toggle('border-transparent', !isSelected);
+          item.classList.toggle('opacity-80', !isSelected);
+        });
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', initBookGallery);
+</script>
