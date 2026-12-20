@@ -181,8 +181,9 @@ const BOOK_SELECT = `
   )
 `;
 
-export async function getBooks(): Promise<Book[]> {
+export async function getBooks(onReadError?: () => void): Promise<Book[]> {
   if (!supabase) {
+    onReadError?.();
     return [];
   }
 
@@ -199,13 +200,15 @@ export async function getBooks(): Promise<Book[]> {
 
     return (data as unknown as RawBookRow[]).map(mapBook);
   } catch (error) {
+    onReadError?.();
     console.error('[Supabase] Falha ao buscar livros:', error);
     return [];
   }
 }
 
-export async function getBookBySlug(slug: string): Promise<Book | undefined> {
+export async function getBookBySlug(slug: string, onReadError?: () => void): Promise<Book | undefined> {
   if (!supabase) {
+    onReadError?.();
     return undefined;
   }
 
@@ -226,13 +229,15 @@ export async function getBookBySlug(slug: string): Promise<Book | undefined> {
 
     return mapBook(data as unknown as RawBookRow);
   } catch (error) {
+    onReadError?.();
     console.error('[Supabase] Falha ao buscar livro por slug:', error);
     return undefined;
   }
 }
 
-export async function getCategories(): Promise<Category[]> {
+export async function getCategories(onReadError?: () => void): Promise<Category[]> {
   if (!supabase) {
+    onReadError?.();
     return [];
   }
 
@@ -248,13 +253,15 @@ export async function getCategories(): Promise<Category[]> {
 
     return (data ?? []) as Category[];
   } catch (error) {
+    onReadError?.();
     console.error('[Supabase] Falha ao buscar categorias:', error);
     return [];
   }
 }
 
-export async function getSiteSettings(): Promise<SiteSettings> {
+export async function getSiteSettings(onReadError?: () => void): Promise<SiteSettings> {
   if (!supabase) {
+    onReadError?.();
     return defaultSiteSettings;
   }
 
@@ -265,7 +272,9 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       .eq('id', 1)
       .maybeSingle();
 
-    if (error || !data) {
+    if (error) throw error;
+
+    if (!data) {
       return defaultSiteSettings;
     }
 
@@ -287,6 +296,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       customOrderMessage: row.custom_order_message || defaultSiteSettings.customOrderMessage,
     };
   } catch (error) {
+    onReadError?.();
     console.error('[Supabase] Falha ao buscar configurações:', error);
     return defaultSiteSettings;
   }

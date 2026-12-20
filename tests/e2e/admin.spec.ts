@@ -42,7 +42,7 @@ test.describe('Painel Administrativo (/admin)', () => {
     await expect(sonicCard).toBeHidden();
     await expect(page.locator('#admin-books-count')).toContainText('1 de');
 
-    await searchInput.fill('esgotado');
+    await searchInput.fill('sob encomenda');
     await expect(page.locator('[data-admin-book-card]:not(.hidden)')).toHaveCount(1);
     await expect(page.locator('[data-admin-book-card]:not(.hidden)')).toContainText('Princesas');
 
@@ -82,13 +82,15 @@ test.describe('Painel Administrativo (/admin)', () => {
     await expect(toggleBtn).toHaveText('Pausar');
     await expect(sonicCard.locator('[data-status-text]')).toHaveText('Disponível');
 
-    // Diminuir estoque até 0 -> muda status para Indisponível automaticamente
+    // Diminuir estoque até 0 -> muda status para Sob encomenda
     const decBtn = sonicCard.locator('[data-stock-dec]');
-    await decBtn.click();
-    await decBtn.click();
-    await decBtn.click();
-    await expect(sonicCard.locator('[data-stock-value]')).toHaveText('0');
-    await expect(sonicCard.locator('[data-status-text]')).toHaveText('Indisponível');
+    for (const stock of ['2', '1', '0']) {
+      const invalidation = page.waitForResponse('**/admin/invalidate-catalog');
+      await decBtn.click();
+      expect((await invalidation).status()).toBe(204);
+      await expect(sonicCard.locator('[data-stock-value]')).toHaveText(stock);
+    }
+    await expect(sonicCard.locator('[data-status-text]')).toHaveText('Sob encomenda');
 
     // Aumentar estoque -> volta para Disponível
     await sonicCard.locator('[data-stock-inc]').click();
@@ -111,7 +113,9 @@ test.describe('Painel Administrativo (/admin)', () => {
 
     // Editar título e salvar -> redireciona com toast persistente
     await page.locator('#title').fill('Barbie — Edição Especial');
+    const editInvalidation = page.waitForResponse('**/admin/invalidate-catalog');
     await page.locator('#book-submit-btn').click();
+    expect((await editInvalidation).status()).toBe(204);
     await page.waitForURL('**/admin');
     await expect(page.locator('#admin-toast-container')).toContainText('salvas com sucesso');
     await expect(page.locator('[data-admin-book-card]', { hasText: 'Barbie — Edição Especial' })).toBeVisible();
@@ -182,7 +186,9 @@ test.describe('Painel Administrativo (/admin)', () => {
     // Aplicar via modal DaisyUI
     await page.locator('#apply-prices-btn').click();
     await expect(page.locator('#admin-confirm-modal')).toBeVisible();
+    const invalidation = page.waitForResponse('**/admin/invalidate-catalog');
     await page.locator('#confirm-modal-ok').click();
+    expect((await invalidation).status()).toBe(204);
     await expect(page.locator('#admin-toast-container')).toContainText('Preços atualizados');
     await expect(sonicRow.locator('[data-current-label]')).toContainText('84,90');
   });

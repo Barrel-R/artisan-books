@@ -57,14 +57,11 @@ npm run dev
 
 ## Deploy
 
-O projeto está configurado com `@astrojs/node` (`output: 'server'`, modo `standalone`):
+O projeto usa `@astrojs/vercel` com renderização no servidor. Defina `PUBLIC_SUPABASE_URL` e `PUBLIC_SUPABASE_ANON_KEY` nas variáveis de ambiente do projeto Vercel.
 
-```bash
-npm run build
-node ./dist/server/entry.mjs
-```
-
-Defina `PUBLIC_SUPABASE_URL` e `PUBLIC_SUPABASE_ANON_KEY` nas variáveis de ambiente da sua plataforma (Railway, Render, Fly.io, VPS, etc.) — ou troque o adapter em `astro.config.mjs` para `@astrojs/vercel` ou `@astrojs/cloudflare` caso prefira hospedar na Vercel ou Cloudflare.
+- O otimizador da Vercel serve imagens responsivas em WebP a partir de `/images/` e do bucket público `books-media` no Supabase configurado. As capas da vitrine carregam sob demanda.
+- As páginas `/`, `/livro/[slug]` e `/sobre` ficam até 60 segundos no cache da Vercel. O painel invalida esse cache após gravações que afetam a vitrine. Alterações feitas diretamente no Supabase aparecem após o vencimento do cache.
+- Em um deploy de prévia, confira o cabeçalho `x-vercel-cache`. A mesma página pública deve passar de `MISS` para `HIT`; depois de alterar estoque ou preço pelo painel, abra a página para verificar o valor atualizado.
 
 ---
 

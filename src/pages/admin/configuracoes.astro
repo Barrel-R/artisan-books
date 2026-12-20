@@ -289,7 +289,7 @@ const settings = await getSiteSettings();
 </AdminLayout>
 
 <script>
-  import { showToast, uploadMediaFile } from '@/lib/adminClient';
+  import { refreshPublicCatalog, showToast, uploadMediaFile } from '@/lib/adminClient';
   import { supabase } from '@/lib/supabase';
 
   const form = document.getElementById('settings-form') as HTMLFormElement | null;
@@ -385,7 +385,7 @@ const settings = await getSiteSettings();
       pendingHeroFile = null;
       pendingAboutFile = null;
 
-      showToast('Configurações atualizadas com sucesso!', 'success');
+      showToast('Configurações atualizadas com sucesso!' + await refreshPublicCatalog(), 'success');
     } catch (err) {
       console.error(err);
       showToast(

@@ -10,26 +10,37 @@ import BookshelfHeader from '@/components/BookshelfHeader.astro';
 import BookshelfFooter from '@/components/BookshelfFooter.astro';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon.astro';
 import { buildWhatsAppUrl, formatPrice, getCardBgClass } from '@/lib/format';
+import { cachePublicPage } from '@/lib/publicPageCache';
+import { getPublicImage } from '@/lib/publicImages';
 import { getBookBySlug, getSiteSettings } from '@/lib/supabase';
-import type { BookImage } from '@/types/book';
 
 const { slug } = Astro.params;
-const book = slug ? await getBookBySlug(slug) : undefined;
+const skipCache = cachePublicPage(Astro.response.headers);
+const [book, settings] = await Promise.all([
+  slug ? getBookBySlug(slug, skipCache) : undefined,
+  getSiteSettings(skipCache),
+]);
 
 if (!book) {
+  skipCache();
   return Astro.redirect('/');
 }
 
-const settings = await getSiteSettings();
 const bgClass = getCardBgClass(book.cardColor);
 
-const allImages: BookImage[] = [book.coverImage, ...book.gallery];
+const allImages = await Promise.all([book.coverImage, ...book.gallery].map(async (img) => {
+  const [main, thumbnail] = await Promise.all([
+    getPublicImage(img.url, 'feature'),
+    getPublicImage(img.url, 'thumbnail'),
+  ]);
+  return { ...img, main, thumbnail };
+}));
 const formattedPrice = formatPrice(book.price);
-const isSoldOut = !book.isAvailable || book.stockQuantity <= 0;
+const isPaused = !book.isAvailable && book.stockQuantity > 0;
 
 const orderUrl = buildWhatsAppUrl(
   settings.whatsappNumber,
-  isSoldOut
+  isPaused
     ? `Olá! Vi que o livro "${book.title}" está esgotado no site. Quando haverá reposição ou encomenda disponível?`
     : `Olá! Tenho interesse em encomendar o livro "${book.title}" (${formattedPrice}).`
 );
@@ -73,14 +84,16 @@ const customizeUrl = buildWhatsAppUrl(
               }
               <img
                 id="main-book-image"
-                src={allImages[0].url}
+                {...allImages[0].main}
                 alt={allImages[0].alt}
+                fetchpriority="high"
+                decoding="async"
                 class={`mx-auto aspect-[4/3] w-full rounded-xl object-cover shadow-sm ${
-                  isSoldOut ? 'grayscale opacity-75' : ''
+                  isPaused ? 'grayscale opacity-75' : ''
                 }`}
               />
               {
-                isSoldOut && (
+                isPaused && (
                   <div class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-cocoa/35 backdrop-blur-[1px]">
                     <span class="-rotate-6 rounded-full border-2 border-white/90 bg-cocoa/90 px-6 py-2 text-base font-bold tracking-wider text-white uppercase shadow-md">
                       Esgotado
@@ -101,7 +114,9 @@ const customizeUrl = buildWhatsAppUrl(
                     <button
                       type="button"
                       data-gallery-thumb
-                      data-src={img.url}
+                      data-src={img.main.src}
+                      data-srcset={img.main.srcset}
+                      data-sizes={img.main.sizes}
                       data-alt={img.alt}
                       data-caption={img.caption || ''}
                       aria-label={`Ver foto ${index + 1} de ${book.title}`}
@@ -111,7 +126,7 @@ const customizeUrl = buildWhatsAppUrl(
                           : 'border-transparent opacity-80 hover:opacity-100'
                       }`}
                     >
-                      <img src={img.url} alt={img.alt} class="aspect-square w-full object-cover" loading="lazy" />
+                      <img {...img.thumbnail} alt={img.alt} class="aspect-square w-full object-cover" loading="lazy" decoding="async" />
                     </button>
                   ))}
                 </div>
@@ -145,9 +160,9 @@ const customizeUrl = buildWhatsAppUrl(
               <div>
                 <h1 class="text-3xl heading-700 text-cocoa md:text-4xl">{book.title}</h1>
                 <div class="mt-2 flex flex-wrap items-center gap-3">
-                  <p class="text-2xl heading-600 text-coral">{formattedPrice}</p>
+                  <p class="text-2xl font-bold roboto tabular-nums text-coral">{formattedPrice}</p>
                   {
-                    isSoldOut && (
+                    isPaused && (
                       <span class="rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-700">
                         Esgotado no momento
                       </span>
@@ -225,7 +240,7 @@ const customizeUrl = buildWhatsAppUrl(
                 class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-coral px-6 py-3.5 text-base font-bold text-white shadow-sm transition-colors hover:bg-coral-dark"
               >
                 <WhatsAppIcon class="h-5 w-5 shrink-0" />
-                {isSoldOut ? 'Consultar reposição no WhatsApp' : 'Encomendar pelo WhatsApp'}
+                {isPaused ? 'Consultar reposição no WhatsApp' : 'Encomendar pelo WhatsApp'}
               </a>
 
               <a
@@ -294,6 +309,8 @@ const customizeUrl = buildWhatsAppUrl(
         const caption = thumb.dataset.caption || '';
 
         if (src) {
+          mainImage.sizes = thumb.dataset.sizes || '';
+          mainImage.srcset = thumb.dataset.srcset || '';
           mainImage.src = src;
           mainImage.alt = alt;
         }

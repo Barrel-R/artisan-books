@@ -233,7 +233,7 @@ const pageCounts = Array.from(new Set(books.map((b) => b.pageCount).filter((n) =
 </AdminLayout>
 
 <script>
-  import { confirmDialog, showToast } from '@/lib/adminClient';
+  import { confirmDialog, refreshPublicCatalog, showToast } from '@/lib/adminClient';
   import { formatPrice } from '@/lib/format';
   import { supabase } from '@/lib/supabase';
 
@@ -433,7 +433,7 @@ const pageCounts = Array.from(new Set(books.map((b) => b.pageCount).filter((n) =
     applyBtn.textContent = 'Salvando preços...';
 
     try {
-      const results = await Promise.all(
+      const results = await Promise.allSettled(
         updates.map((item) =>
           supabase!
             .from('books')
@@ -442,18 +442,28 @@ const pageCounts = Array.from(new Set(books.map((b) => b.pageCount).filter((n) =
         )
       );
 
-      const failed = results.find((res) => res.error);
-      if (failed?.error) throw failed.error;
+      const applied = updates.filter((_, index) => {
+        const result = results[index];
+        return result.status === 'fulfilled' && !result.value.error;
+      });
+      if (applied.length === 0) throw new Error('Nenhum preço foi atualizado.');
 
-      updates.forEach((item) => {
+      const failedCount = updates.length - applied.length;
+      applied.forEach((item) => {
         item.row.dataset.currentPrice = String(item.nextPrice);
         const currentEl = item.row.querySelector<HTMLElement>('[data-current-label]');
         if (currentEl) currentEl.textContent = formatPrice(item.nextPrice);
+        const checkbox = item.row.querySelector<HTMLInputElement>('[data-row-check]');
+        if (checkbox && failedCount) checkbox.checked = false;
       });
 
-      if (valueInput) valueInput.value = '';
+      const refreshNotice = await refreshPublicCatalog();
+      if (valueInput && failedCount === 0) valueInput.value = '';
       refreshTable();
-      showToast(`Preços atualizados em ${updates.length} livro(s)!`, 'success');
+      const message = failedCount
+        ? `Preços atualizados em ${applied.length} livro(s). ${failedCount} livro(s) ainda precisam de atualização.`
+        : `Preços atualizados em ${applied.length} livro(s)!`;
+      showToast(message + refreshNotice, failedCount ? 'info' : 'success');
     } catch (err) {
       console.error(err);
       showToast('Erro ao atualizar preços. Tente novamente.', 'error');

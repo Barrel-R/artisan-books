@@ -143,7 +143,7 @@ const initialVideos = (book?.videos ?? []).map((vid) => ({
             <div>
               <span class="block text-sm font-bold text-cocoa">Livro disponível para venda</span>
               <span class="block text-xs text-cocoa-muted">
-                Desative para exibir como "Esgotado" na vitrine mesmo se houver estoque.
+                Quando houver estoque, desative para exibir como "Esgotado" na vitrine.
               </span>
             </div>
           </label>
@@ -161,7 +161,7 @@ const initialVideos = (book?.videos ?? []).map((vid) => ({
               value={book?.stockQuantity ?? 5}
               class="input input-bordered input-sm w-full rounded-xl bg-white font-semibold text-cocoa focus:border-coral focus:outline-none"
             />
-            <p class="mt-1 text-[11px] text-cocoa-muted">Se chegar em 0, aparece como "Esgotado" na vitrine.</p>
+            <p class="mt-1 text-[11px] text-cocoa-muted">Com estoque 0, o livro fica disponível sob encomenda.</p>
           </div>
         </div>
 
@@ -429,7 +429,7 @@ const initialVideos = (book?.videos ?? []).map((vid) => ({
 </div>
 
 <script>
-  import { ensureUniqueSlug, queueToast, showToast, uploadMediaFile } from '@/lib/adminClient';
+  import { ensureUniqueSlug, queueToast, refreshPublicCatalog, showToast, uploadMediaFile } from '@/lib/adminClient';
   import { supabase } from '@/lib/supabase';
 
   interface GalleryItem {
@@ -623,6 +623,7 @@ const initialVideos = (book?.videos ?? []).map((vid) => ({
         submitBtn.textContent = hasNewUploads ? 'Enviando fotos e salvando...' : 'Salvando...';
       }
 
+      let bookSaved = false;
       try {
         const titleChanged = !bookId || title !== initialTitle || !initialSlug;
 
@@ -672,6 +673,7 @@ const initialVideos = (book?.videos ?? []).map((vid) => ({
           if (error || !data) throw error || new Error('Erro ao criar livro.');
           savedBookId = data.id;
         }
+        bookSaved = true;
 
         const sortedSelectedCats = [...selectedCategories].sort();
         const categoriesChanged = !bookId
@@ -733,18 +735,22 @@ const initialVideos = (book?.videos ?? []).map((vid) => ({
           );
         }
 
-        if (syncTasks.length > 0) {
-          await Promise.all(syncTasks);
-        }
+        const syncResults = await Promise.allSettled(syncTasks);
+        const failedTask = syncResults.find((result) => result.status === 'rejected');
+        if (failedTask) throw failedTask.reason;
 
+        const refreshNotice = await refreshPublicCatalog();
         queueToast(
-          bookId ? `Alterações em "${title}" salvas com sucesso!` : `Livro "${title}" criado com sucesso!`,
+          (bookId ? `Alterações em "${title}" salvas com sucesso!` : `Livro "${title}" criado com sucesso!`) + refreshNotice,
           'success'
         );
         window.location.href = '/admin';
       } catch (err) {
         console.error(err);
-        showToast('Ocorreu um erro ao salvar o livro. Tente novamente.', 'error');
+        const message = bookSaved
+          ? 'O livro foi salvo, mas houve um erro ao atualizar as categorias ou a galeria.' + await refreshPublicCatalog()
+          : 'Ocorreu um erro ao salvar o livro. Tente novamente.';
+        showToast(message, 'error');
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.textContent = bookId ? 'Salvar alterações' : 'Salvar e publicar livro';

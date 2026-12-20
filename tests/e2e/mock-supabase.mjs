@@ -1,5 +1,6 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
+import { createReadStream } from 'node:fs';
 
 const PORT = Number(process.env.MOCK_SUPABASE_PORT || 4399);
 
@@ -257,6 +258,11 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (req.method === 'GET') {
+      if (pathname === '/storage/v1/object/public/books-media/covers/test-cover.jpg') {
+        res.writeHead(200, { 'Content-Type': 'image/jpeg' });
+        createReadStream(new URL('../../public/images/catalog/barbie/capa.jpg', import.meta.url)).pipe(res);
+        return;
+      }
       res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Access-Control-Allow-Origin': '*' });
       res.end('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#fde08d"/></svg>');
       return;
