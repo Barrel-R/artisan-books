@@ -202,6 +202,35 @@ export async function requireAdminSession() {
   return { configured: true as const, session: data.session };
 }
 
+async function invalidatePublicCatalog(): Promise<boolean> {
+  try {
+    const session = await supabase?.auth.getSession();
+    const token = session?.data.session?.access_token;
+    if (!token) return false;
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const response = await fetch('/admin/invalidate-catalog', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          signal: AbortSignal.timeout(5000),
+        });
+        if (response.ok) return true;
+        if (response.status < 500) return false;
+      } catch (error) {
+        if (attempt === 1) console.error('Falha ao atualizar o cache da vitrine:', error);
+      }
+    }
+  } catch (error) {
+    console.error('Falha ao atualizar o cache da vitrine:', error);
+  }
+  return false;
+}
+
+export async function refreshPublicCatalog(): Promise<string> {
+  return await invalidatePublicCatalog() ? '' : ' A vitrine pode levar até um minuto para mostrar a alteração.';
+}
+
 export async function uploadMediaFile(
   file: File,
   folder: 'covers' | 'gallery' | 'videos' | 'site'

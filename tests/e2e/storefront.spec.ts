@@ -109,6 +109,45 @@ test.describe('Vitrine Pública da Gatinha Arteira', () => {
     await expect(carousel).toHaveAttribute('data-index', '1');
   });
 
+  test('serve capas responsivas em WebP e cacheia apenas as páginas públicas', async ({ page, request }) => {
+    const remoteCover = 'http://127.0.0.1:4399/storage/v1/object/public/books-media/covers/test-cover.jpg';
+    const update = await request.patch(
+      'http://127.0.0.1:4399/rest/v1/books?id=eq.22222222-2222-4222-8222-222222222201',
+      { data: { cover_url: remoteCover } }
+    );
+    await expect(update).toBeOK();
+
+    const home = await page.goto('/');
+    expect(home?.headers()['vercel-cdn-cache-control']).toBe('public, max-age=60');
+    expect(home?.headers()['vercel-cache-tag']).toBe('gatinha-catalog');
+
+    const cover = page.getByRole('img', { name: 'Capa Barbie', exact: true });
+    await expect(cover).toHaveAttribute('loading', 'lazy');
+    await expect(cover).toHaveAttribute('srcset', /320w.*480w.*640w.*960w/);
+    await expect(cover).toHaveAttribute('sizes', /min-width/);
+    const localCover = page.getByRole('img', { name: 'Capa Sonic', exact: true });
+    await expect(localCover).toHaveAttribute('srcset', /320w.*480w.*640w.*960w/);
+    for (const photo of [cover, localCover]) {
+      const image = await request.get((await photo.getAttribute('src'))!);
+      await expect(image).toBeOK();
+      expect(image.headers()['content-type']).toBe('image/webp');
+    }
+
+    for (const path of ['/sobre', '/livro/barbie-livro-interativo']) {
+      const response = await request.get(path);
+      expect(response.headers()['vercel-cache-tag']).toBe('gatinha-catalog');
+    }
+
+    const admin = await request.get('/admin');
+    expect(admin.headers()['vercel-cache-tag']).toBeUndefined();
+    const redirect = await request.get('/livro/livro-inexistente', { maxRedirects: 0 });
+    expect(redirect.status()).toBe(302);
+    expect(redirect.headers()['vercel-cache-tag']).toBeUndefined();
+    const purge = await request.post('/admin/invalidate-catalog');
+    expect(purge.status()).toBe(401);
+    expect(purge.headers()['cache-control']).toBe('no-store');
+  });
+
   test('exibe selo Esgotado quando o livro está pausado e tem estoque', async ({ page, request }) => {
     const response = await request.patch(
       'http://127.0.0.1:4399/rest/v1/books?id=eq.22222222-2222-4222-8222-222222222203',
@@ -157,9 +196,11 @@ test.describe('Vitrine Pública da Gatinha Arteira', () => {
 
     // Galeria interativa na página do livro
     const mainImg = page.locator('#main-book-image');
-    await expect(mainImg).toHaveAttribute('src', '/images/catalog/barbie/capa.jpg');
+    await expect(mainImg).toHaveAttribute('src', /barbie%2Fcapa\.jpg/);
+    await expect(mainImg).toHaveAttribute('srcset', /barbie%2Fcapa\.jpg.*1280w/);
     await page.locator('[data-gallery-thumb]').nth(1).click();
-    await expect(mainImg).toHaveAttribute('src', '/images/catalog/barbie/foto-1.jpg');
+    await expect(mainImg).toHaveAttribute('src', /barbie%2Ffoto-1\.jpg/);
+    await expect(mainImg).toHaveAttribute('srcset', /barbie%2Ffoto-1\.jpg.*1280w/);
 
     // Botão WhatsApp com número atualizado
     await expect(page.locator('a', { hasText: 'Encomendar pelo WhatsApp' })).toHaveAttribute(

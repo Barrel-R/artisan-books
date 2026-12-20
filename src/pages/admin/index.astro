@@ -274,7 +274,7 @@ const books = isSupabaseConfigured ? await getBooks() : [];
 </AdminLayout>
 
 <script>
-  import { confirmDialog, showToast } from '@/lib/adminClient';
+  import { confirmDialog, refreshPublicCatalog, showToast } from '@/lib/adminClient';
   import { supabase } from '@/lib/supabase';
 
   function syncCardVisualStatus(card: HTMLElement) {
@@ -500,8 +500,8 @@ const books = isSupabaseConfigured ? await getBooks() : [];
         }
 
         document.querySelector(`[data-admin-book-card="${bookId}"]`)?.remove();
-        showToast(`"${bookTitle}" foi removido do catálogo.`, 'success');
         applyAdminSearch(false);
+        showToast(`"${bookTitle}" foi removido do catálogo.${await refreshPublicCatalog()}`, 'success');
       });
     });
 
@@ -534,7 +534,7 @@ const books = isSupabaseConfigured ? await getBooks() : [];
         const message = hasStock
           ? nextAvailable ? 'Livro marcado como disponível!' : 'Livro marcado como esgotado.'
           : 'Disponibilidade atualizada. Livro sob encomenda na vitrine.';
-        showToast(message, 'info');
+        showToast(message + await refreshPublicCatalog(), 'info');
       });
     });
 
@@ -560,10 +560,11 @@ const books = isSupabaseConfigured ? await getBooks() : [];
 
       card.dataset.stock = String(next);
       syncCardVisualStatus(card);
+      const message = next === 0
+        ? 'Estoque zerado. Livro disponível sob encomenda na vitrine.'
+        : `Estoque atualizado para ${next}.`;
       showToast(
-        next === 0
-          ? 'Estoque zerado. Livro disponível sob encomenda na vitrine.'
-          : `Estoque atualizado para ${next}.`,
+        message + await refreshPublicCatalog(),
         next === 0 ? 'info' : 'success'
       );
     };

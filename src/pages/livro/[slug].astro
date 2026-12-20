@@ -10,20 +10,31 @@ import BookshelfHeader from '@/components/BookshelfHeader.astro';
 import BookshelfFooter from '@/components/BookshelfFooter.astro';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon.astro';
 import { buildWhatsAppUrl, formatPrice, getCardBgClass } from '@/lib/format';
+import { cachePublicPage } from '@/lib/publicPageCache';
+import { getPublicImage } from '@/lib/publicImages';
 import { getBookBySlug, getSiteSettings } from '@/lib/supabase';
-import type { BookImage } from '@/types/book';
 
 const { slug } = Astro.params;
-const book = slug ? await getBookBySlug(slug) : undefined;
+const skipCache = cachePublicPage(Astro.response.headers);
+const [book, settings] = await Promise.all([
+  slug ? getBookBySlug(slug, skipCache) : undefined,
+  getSiteSettings(skipCache),
+]);
 
 if (!book) {
+  skipCache();
   return Astro.redirect('/');
 }
 
-const settings = await getSiteSettings();
 const bgClass = getCardBgClass(book.cardColor);
 
-const allImages: BookImage[] = [book.coverImage, ...book.gallery];
+const allImages = await Promise.all([book.coverImage, ...book.gallery].map(async (img) => {
+  const [main, thumbnail] = await Promise.all([
+    getPublicImage(img.url, 'feature'),
+    getPublicImage(img.url, 'thumbnail'),
+  ]);
+  return { ...img, main, thumbnail };
+}));
 const formattedPrice = formatPrice(book.price);
 const isPaused = !book.isAvailable && book.stockQuantity > 0;
 
@@ -73,8 +84,10 @@ const customizeUrl = buildWhatsAppUrl(
               }
               <img
                 id="main-book-image"
-                src={allImages[0].url}
+                {...allImages[0].main}
                 alt={allImages[0].alt}
+                fetchpriority="high"
+                decoding="async"
                 class={`mx-auto aspect-[4/3] w-full rounded-xl object-cover shadow-sm ${
                   isPaused ? 'grayscale opacity-75' : ''
                 }`}
@@ -101,7 +114,9 @@ const customizeUrl = buildWhatsAppUrl(
                     <button
                       type="button"
                       data-gallery-thumb
-                      data-src={img.url}
+                      data-src={img.main.src}
+                      data-srcset={img.main.srcset}
+                      data-sizes={img.main.sizes}
                       data-alt={img.alt}
                       data-caption={img.caption || ''}
                       aria-label={`Ver foto ${index + 1} de ${book.title}`}
@@ -111,7 +126,7 @@ const customizeUrl = buildWhatsAppUrl(
                           : 'border-transparent opacity-80 hover:opacity-100'
                       }`}
                     >
-                      <img src={img.url} alt={img.alt} class="aspect-square w-full object-cover" loading="lazy" />
+                      <img {...img.thumbnail} alt={img.alt} class="aspect-square w-full object-cover" loading="lazy" decoding="async" />
                     </button>
                   ))}
                 </div>
@@ -294,6 +309,8 @@ const customizeUrl = buildWhatsAppUrl(
         const caption = thumb.dataset.caption || '';
 
         if (src) {
+          mainImage.sizes = thumb.dataset.sizes || '';
+          mainImage.srcset = thumb.dataset.srcset || '';
           mainImage.src = src;
           mainImage.alt = alt;
         }

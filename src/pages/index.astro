@@ -8,16 +8,20 @@ import BookshelfFooter from '@/components/BookshelfFooter.astro';
 import InstagramIcon from '@/components/icons/InstagramIcon.astro';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon.astro';
 import { buildInstagramUrl, buildWhatsAppUrl } from '@/lib/format';
+import { cachePublicPage } from '@/lib/publicPageCache';
+import { getPublicImage } from '@/lib/publicImages';
 import { getBooks, getCategories, getSiteSettings, isSupabaseConfigured } from '@/lib/supabase';
 
+const skipCache = cachePublicPage(Astro.response.headers);
 const [books, categories, settings] = await Promise.all([
-  getBooks(),
-  getCategories(),
-  getSiteSettings(),
+  getBooks(skipCache),
+  getCategories(skipCache),
+  getSiteSettings(skipCache),
 ]);
 
 const hasFeatured = books.some((book) => book.featured);
 const heroImage = settings.heroImageUrl || books[0]?.coverImage.url || '/images/logo-gatinha-arteira.jpg';
+const heroImageAttrs = await getPublicImage(heroImage, 'feature');
 const defaultOrderHref = buildWhatsAppUrl(settings.whatsappNumber, settings.defaultOrderMessage);
 const customOrderHref = buildWhatsAppUrl(settings.whatsappNumber, settings.customOrderMessage);
 const instagramHref = buildInstagramUrl(settings.instagramHandle);
@@ -101,7 +105,7 @@ const heroParts = settings.heroTitle.toLowerCase().includes(highlightPhrase)
           <div class="relative mx-auto max-w-lg p-3">
             <div class="absolute inset-0 -rotate-2 rounded-3xl bg-sky-soft" aria-hidden="true" />
             <img
-              src={heroImage}
+              {...heroImageAttrs}
               alt={`Livro interativo artesanal ${settings.siteName} com peças destacáveis em velcro`}
               fetchpriority="high"
               decoding="async"

@@ -91,7 +91,7 @@ const categories = isSupabaseConfigured ? await getCategories() : [];
 </AdminLayout>
 
 <script>
-  import { confirmDialog, showToast } from '@/lib/adminClient';
+  import { confirmDialog, refreshPublicCatalog, showToast } from '@/lib/adminClient';
   import { slugify, supabase } from '@/lib/supabase';
 
   const form = document.getElementById('category-form') as HTMLFormElement | null;
@@ -154,7 +154,7 @@ const categories = isSupabaseConfigured ? await getCategories() : [];
         delBtn.dataset.categoryName = nextName;
         editBtn.title = `Renomear ${nextName}`;
         editBtn.setAttribute('aria-label', `Renomear ${nextName}`);
-        showToast(`Categoria renomeada para "${nextName}"!`, 'success');
+        void refreshPublicCatalog().then((notice) => showToast(`Categoria renomeada para "${nextName}"!${notice}`, 'success'));
       }
 
       nameInput.readOnly = true;
@@ -213,7 +213,7 @@ const categories = isSupabaseConfigured ? await getCategories() : [];
 
       li.remove();
       updateEmptyState();
-      showToast(`Categoria "${name}" removida.`, 'success');
+      showToast(`Categoria "${name}" removida.${await refreshPublicCatalog()}`, 'success');
     });
   }
 
@@ -248,7 +248,7 @@ const categories = isSupabaseConfigured ? await getCategories() : [];
     }
 
     input.value = '';
-    showToast(`Categoria "${data.name}" adicionada!`, 'success');
+    void refreshPublicCatalog().then((notice) => showToast(`Categoria "${data.name}" adicionada!${notice}`, 'success'));
 
     if (list) {
       const li = document.createElement('li');
