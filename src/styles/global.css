@@ -8,18 +8,18 @@
   color-scheme: light;
 
   --color-base-100: #ffffff;
-  --color-base-200: #fffbf5;
-  --color-base-300: #f3ece2;
-  --color-base-content: #3d261c;
+  --color-base-200: #f8fbfe;
+  --color-base-300: #e3eff6;
+  --color-base-content: #1f2f46;
 
-  --color-primary: #c9464b;
+  --color-primary: #c93b76;
   --color-primary-content: #ffffff;
-  --color-secondary: #fde08d;
-  --color-secondary-content: #3d261c;
-  --color-accent: #c3ecd9;
-  --color-accent-content: #14533c;
-  --color-neutral: #3d261c;
-  --color-neutral-content: #fffbf5;
+  --color-secondary: #faaecd;
+  --color-secondary-content: #1f2f46;
+  --color-accent: #e3eff6;
+  --color-accent-content: #125c82;
+  --color-neutral: #1f2f46;
+  --color-neutral-content: #f8fbfe;
 
   --color-info: #0284c7;
   --color-info-content: #ffffff;
@@ -37,17 +37,17 @@
 }
 
 @theme {
-  /* Paleta Papel & Feltro */
-  --color-cream: #fffbf5;
-  --color-cocoa: #3d261c;
-  --color-cocoa-muted: #6b5a50;
-  --color-coral: #c9464b;
-  --color-coral-dark: #b3383d;
-  --color-butter: #fde08d;
-  --color-mint: #c3ecd9;
-  --color-mint-dark: #14533c;
-  --color-sky-soft: #b7def8;
-  --color-stitch: #d8cfc4;
+  /* Paleta Oficial Gatinha Arteira (Azul & Rosa) */
+  --color-cream: #f8fbfe;
+  --color-cocoa: #1f2f46;
+  --color-cocoa-muted: #51657e;
+  --color-coral: #c93b76;
+  --color-coral-dark: #a82b60;
+  --color-butter: #fce4f1;
+  --color-mint: #e3eff6;
+  --color-mint-dark: #125c82;
+  --color-sky-soft: #bae6fc;
+  --color-stitch: #c6def0;
 
   /* Cores legadas de compatibilidade */
   --color-seasalt: #f5f8f6;
@@ -60,6 +60,7 @@
   --font-heading: 'Fredoka', sans-serif;
   --font-body: 'Raleway', sans-serif;
   --font-display: 'Cherry Swash', serif;
+  --font-mono-price: 'Roboto', sans-serif;
 }
 
 @layer base {
@@ -97,6 +98,10 @@
   font-weight: 400;
 }
 
+.roboto {
+  font-family: var(--font-mono-price);
+}
+
 .heading-400 {
   font-family: var(--font-heading);
   font-weight: 400;
@@ -115,6 +120,11 @@
 .heading-700 {
   font-family: var(--font-heading);
   font-weight: 700;
+}
+
+.body-300 {
+  font-family: var(--font-body);
+  font-weight: 300;
 }
 
 .body-400 {
