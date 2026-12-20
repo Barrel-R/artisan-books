@@ -25,11 +25,11 @@ const bgClass = getCardBgClass(book.cardColor);
 
 const allImages: BookImage[] = [book.coverImage, ...book.gallery];
 const formattedPrice = formatPrice(book.price);
-const isSoldOut = !book.isAvailable || book.stockQuantity <= 0;
+const isPaused = !book.isAvailable && book.stockQuantity > 0;
 
 const orderUrl = buildWhatsAppUrl(
   settings.whatsappNumber,
-  isSoldOut
+  isPaused
     ? `Olá! Vi que o livro "${book.title}" está esgotado no site. Quando haverá reposição ou encomenda disponível?`
     : `Olá! Tenho interesse em encomendar o livro "${book.title}" (${formattedPrice}).`
 );
@@ -76,11 +76,11 @@ const customizeUrl = buildWhatsAppUrl(
                 src={allImages[0].url}
                 alt={allImages[0].alt}
                 class={`mx-auto aspect-[4/3] w-full rounded-xl object-cover shadow-sm ${
-                  isSoldOut ? 'grayscale opacity-75' : ''
+                  isPaused ? 'grayscale opacity-75' : ''
                 }`}
               />
               {
-                isSoldOut && (
+                isPaused && (
                   <div class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-cocoa/35 backdrop-blur-[1px]">
                     <span class="-rotate-6 rounded-full border-2 border-white/90 bg-cocoa/90 px-6 py-2 text-base font-bold tracking-wider text-white uppercase shadow-md">
                       Esgotado
@@ -147,7 +147,7 @@ const customizeUrl = buildWhatsAppUrl(
                 <div class="mt-2 flex flex-wrap items-center gap-3">
                   <p class="text-2xl heading-600 text-coral">{formattedPrice}</p>
                   {
-                    isSoldOut && (
+                    isPaused && (
                       <span class="rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-700">
                         Esgotado no momento
                       </span>
@@ -225,7 +225,7 @@ const customizeUrl = buildWhatsAppUrl(
                 class="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-coral px-6 py-3.5 text-base font-bold text-white shadow-sm transition-colors hover:bg-coral-dark"
               >
                 <WhatsAppIcon class="h-5 w-5 shrink-0" />
-                {isSoldOut ? 'Consultar reposição no WhatsApp' : 'Encomendar pelo WhatsApp'}
+                {isPaused ? 'Consultar reposição no WhatsApp' : 'Encomendar pelo WhatsApp'}
               </a>
 
               <a

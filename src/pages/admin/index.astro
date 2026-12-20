@@ -122,7 +122,9 @@ const books = isSupabaseConfigured ? await getBooks() : [];
 
         <div id="admin-books-grid" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {books.map((book) => {
-            const effectiveAvailable = book.isAvailable && book.stockQuantity > 0;
+            const isMadeToOrder = book.stockQuantity <= 0;
+            const canOrder = isMadeToOrder || book.isAvailable;
+            const status = isMadeToOrder ? 'Sob encomenda' : book.isAvailable ? 'Disponível' : 'Indisponível';
             const baseSearchText = normalizeSearch(
               [
                 book.title,
@@ -133,8 +135,8 @@ const books = isSupabaseConfigured ? await getBooks() : [];
                 ...book.categories.map((c) => c.name),
               ].join(' ')
             );
-            const statusKeywords = effectiveAvailable ? 'disponivel ativo' : 'indisponivel esgotado pausado';
-            const searchText = `${baseSearchText} ${statusKeywords}`.trim();
+            const statusKeywords = book.isAvailable ? 'ativo' : 'esgotado pausado';
+            const searchText = `${baseSearchText} ${normalizeSearch(status)} ${statusKeywords}`.trim();
             return (
               <article
                 data-admin-book-card={book.id}
@@ -158,24 +160,24 @@ const books = isSupabaseConfigured ? await getBooks() : [];
                   <span
                     data-status-badge
                     class={`absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-bold shadow-xs ${
-                      effectiveAvailable ? 'text-emerald-700' : 'text-rose-700'
+                      canOrder ? 'text-emerald-700' : 'text-rose-700'
                     }`}
                   >
                     <span class="relative flex h-2.5 w-2.5">
                       <span
                         data-status-ping
                         class={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
-                          effectiveAvailable ? 'bg-emerald-400' : 'bg-rose-400'
+                          canOrder ? 'bg-emerald-400' : 'bg-rose-400'
                         }`}
                       />
                       <span
                         data-status-dot
                         class={`relative inline-flex h-2.5 w-2.5 rounded-full ${
-                          effectiveAvailable ? 'bg-emerald-500' : 'bg-rose-500'
+                          canOrder ? 'bg-emerald-500' : 'bg-rose-500'
                         }`}
                       />
                     </span>
-                    <span data-status-text>{effectiveAvailable ? 'Disponível' : 'Indisponível'}</span>
+                    <span data-status-text>{status}</span>
                   </span>
 
                   <img
@@ -278,7 +280,9 @@ const books = isSupabaseConfigured ? await getBooks() : [];
   function syncCardVisualStatus(card: HTMLElement) {
     const isAvailable = card.dataset.available === 'true';
     const stock = Number.parseInt(card.dataset.stock || '0', 10);
-    const effective = isAvailable && stock > 0;
+    const isMadeToOrder = stock <= 0;
+    const canOrder = isMadeToOrder || isAvailable;
+    const status = isMadeToOrder ? 'Sob encomenda' : isAvailable ? 'Disponível' : 'Indisponível';
 
     const badge = card.querySelector('[data-status-badge]');
     const ping = card.querySelector('[data-status-ping]');
@@ -289,20 +293,20 @@ const books = isSupabaseConfigured ? await getBooks() : [];
 
     if (stockEl) stockEl.textContent = String(stock);
 
-    badge?.classList.toggle('text-emerald-700', effective);
-    badge?.classList.toggle('text-rose-700', !effective);
+    badge?.classList.toggle('text-emerald-700', canOrder);
+    badge?.classList.toggle('text-rose-700', !canOrder);
 
-    ping?.classList.toggle('bg-emerald-400', effective);
-    ping?.classList.toggle('bg-rose-400', !effective);
+    ping?.classList.toggle('bg-emerald-400', canOrder);
+    ping?.classList.toggle('bg-rose-400', !canOrder);
 
-    dot?.classList.toggle('bg-emerald-500', effective);
-    dot?.classList.toggle('bg-rose-500', !effective);
+    dot?.classList.toggle('bg-emerald-500', canOrder);
+    dot?.classList.toggle('bg-rose-500', !canOrder);
 
-    if (text) text.textContent = effective ? 'Disponível' : 'Indisponível';
+    if (text) text.textContent = status;
 
     const baseSearch = card.dataset.baseSearch || '';
-    const statusKeywords = effective ? 'disponivel ativo' : 'indisponivel esgotado pausado';
-    card.dataset.searchText = `${baseSearch} ${statusKeywords}`.trim();
+    const statusKeywords = isAvailable ? 'ativo' : 'esgotado pausado';
+    card.dataset.searchText = `${baseSearch} ${normalizeSearch(status)} ${statusKeywords}`.trim();
 
     if (toggleBtn) {
       toggleBtn.textContent = isAvailable ? 'Pausar' : 'Ativar';
@@ -526,7 +530,11 @@ const books = isSupabaseConfigured ? await getBooks() : [];
 
         card.dataset.available = String(nextAvailable);
         syncCardVisualStatus(card);
-        showToast(nextAvailable ? 'Livro marcado como disponível!' : 'Livro marcado como esgotado.', 'info');
+        const hasStock = Number(card.dataset.stock) > 0;
+        const message = hasStock
+          ? nextAvailable ? 'Livro marcado como disponível!' : 'Livro marcado como esgotado.'
+          : 'Disponibilidade atualizada. Livro sob encomenda na vitrine.';
+        showToast(message, 'info');
       });
     });
 
@@ -553,7 +561,9 @@ const books = isSupabaseConfigured ? await getBooks() : [];
       card.dataset.stock = String(next);
       syncCardVisualStatus(card);
       showToast(
-        next === 0 ? 'Estoque zerado! Livro exibido como esgotado.' : `Estoque atualizado para ${next}.`,
+        next === 0
+          ? 'Estoque zerado. Livro disponível sob encomenda na vitrine.'
+          : `Estoque atualizado para ${next}.`,
         next === 0 ? 'info' : 'success'
       );
     };

@@ -42,7 +42,7 @@ test.describe('Painel Administrativo (/admin)', () => {
     await expect(sonicCard).toBeHidden();
     await expect(page.locator('#admin-books-count')).toContainText('1 de');
 
-    await searchInput.fill('esgotado');
+    await searchInput.fill('sob encomenda');
     await expect(page.locator('[data-admin-book-card]:not(.hidden)')).toHaveCount(1);
     await expect(page.locator('[data-admin-book-card]:not(.hidden)')).toContainText('Princesas');
 
@@ -82,13 +82,13 @@ test.describe('Painel Administrativo (/admin)', () => {
     await expect(toggleBtn).toHaveText('Pausar');
     await expect(sonicCard.locator('[data-status-text]')).toHaveText('Disponível');
 
-    // Diminuir estoque até 0 -> muda status para Indisponível automaticamente
+    // Diminuir estoque até 0 -> muda status para Sob encomenda
     const decBtn = sonicCard.locator('[data-stock-dec]');
-    await decBtn.click();
-    await decBtn.click();
-    await decBtn.click();
-    await expect(sonicCard.locator('[data-stock-value]')).toHaveText('0');
-    await expect(sonicCard.locator('[data-status-text]')).toHaveText('Indisponível');
+    for (const stock of ['2', '1', '0']) {
+      await decBtn.click();
+      await expect(sonicCard.locator('[data-stock-value]')).toHaveText(stock);
+    }
+    await expect(sonicCard.locator('[data-status-text]')).toHaveText('Sob encomenda');
 
     // Aumentar estoque -> volta para Disponível
     await sonicCard.locator('[data-stock-inc]').click();

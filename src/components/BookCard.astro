@@ -32,7 +32,8 @@ const images = [book.coverImage, ...book.gallery].map((img) => ({
   alt: img.alt,
 }));
 const hasMultipleImages = images.length > 1;
-const isSoldOut = !book.isAvailable || book.stockQuantity <= 0;
+const isMadeToOrder = book.stockQuantity <= 0;
+const isPaused = !book.isAvailable && !isMadeToOrder;
 ---
 
 <article
@@ -51,11 +52,20 @@ const isSoldOut = !book.isAvailable || book.stockQuantity <= 0;
       class={`relative overflow-hidden rounded-2xl ${bgClass}`}
     >
       {
-        book.featured && (
-          <span class="pointer-events-none absolute top-3 left-3 z-20 inline-flex items-center gap-1 rounded-full bg-butter px-3 py-1 text-xs font-bold text-cocoa shadow-xs">
-            <Sparkles class="h-3.5 w-3.5" aria-hidden="true" />
-            Novidade
-          </span>
+        (book.featured || isMadeToOrder) && (
+          <div class="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap gap-1.5">
+            {book.featured && (
+              <span class="inline-flex items-center gap-1 rounded-full bg-butter px-3 py-1 text-xs font-bold text-cocoa shadow-xs">
+                <Sparkles class="h-3.5 w-3.5" aria-hidden="true" />
+                Novidade
+              </span>
+            )}
+            {isMadeToOrder && (
+              <span class="inline-flex items-center rounded-full bg-sky-soft px-3 py-1 text-xs font-bold text-cocoa shadow-xs">
+                Sob encomenda
+              </span>
+            )}
+          </div>
         )
       }
 
@@ -75,7 +85,7 @@ const isSoldOut = !book.isAvailable || book.stockQuantity <= 0;
                 loading={idx === 0 ? 'eager' : 'lazy'}
                 decoding="async"
                 class={`h-full w-full shrink-0 object-cover transition-transform duration-500 group-hover:scale-[1.03] ${
-                  isSoldOut ? 'grayscale opacity-70' : ''
+                  isPaused ? 'grayscale opacity-70' : ''
                 }`}
               />
             ))
@@ -84,7 +94,7 @@ const isSoldOut = !book.isAvailable || book.stockQuantity <= 0;
       </a>
 
       {
-        isSoldOut && (
+        isPaused && (
           <div class="pointer-events-none absolute inset-0 z-15 flex items-center justify-center bg-cocoa/35 backdrop-blur-[1px]">
             <span class="-rotate-6 rounded-full border-2 border-white/90 bg-cocoa/90 px-5 py-1.5 text-sm font-bold tracking-wider text-white uppercase shadow-md">
               Esgotado
@@ -166,12 +176,12 @@ const isSoldOut = !book.isAvailable || book.stockQuantity <= 0;
       <div class="mt-5">
         <span
           class={`block w-full rounded-full py-2.5 text-center text-sm font-bold shadow-xs transition-colors ${
-            isSoldOut
+            isPaused
               ? 'bg-stitch/70 text-cocoa'
               : 'bg-coral text-white group-hover:bg-coral-dark'
           }`}
         >
-          {isSoldOut ? 'Esgotado · Ver detalhes' : 'Ver detalhes'}
+          Ver detalhes
         </span>
       </div>
     </a>

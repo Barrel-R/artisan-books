@@ -109,12 +109,37 @@ test.describe('Vitrine Pública da Gatinha Arteira', () => {
     await expect(carousel).toHaveAttribute('data-index', '1');
   });
 
-  test('exibe selo Esgotado quando livro está indisponível ou sem estoque', async ({ page }) => {
+  test('exibe selo Esgotado quando o livro está pausado e tem estoque', async ({ page, request }) => {
+    const response = await request.patch(
+      'http://127.0.0.1:4399/rest/v1/books?id=eq.22222222-2222-4222-8222-222222222203',
+      { data: { stock_quantity: 1 } }
+    );
+    await expect(response).toBeOK();
     await page.goto('/');
 
     const soldOutCard = page.locator('[data-book-card]', { hasText: 'Era Uma Vez... Princesas' });
     await expect(soldOutCard.locator('span', { hasText: /^Esgotado$/ }).first()).toBeVisible();
     await expect(soldOutCard.locator('img').first()).toHaveClass(/grayscale/);
+    await expect(soldOutCard.getByText('Ver detalhes', { exact: true })).toBeVisible();
+    await expect(soldOutCard.getByText('Sob encomenda', { exact: true })).toHaveCount(0);
+  });
+
+  test('permite encomendar um livro pausado com estoque zerado', async ({ page }) => {
+    await page.goto('/');
+    const card = page.locator('[data-book-card]', { hasText: 'Era Uma Vez... Princesas' });
+    await expect(card.getByText('Esgotado', { exact: true })).toHaveCount(0);
+    await expect(card.getByText('Sob encomenda', { exact: true })).toBeVisible();
+    await expect(card.getByRole('img', { name: 'Capa Princesas' })).toHaveCSS('filter', 'none');
+    await card.getByText('Ver detalhes', { exact: true }).click();
+
+    await expect(page).toHaveURL(/\/livro\/era-uma-vez-princesas$/);
+    await expect(page.getByText(/esgotado/i)).toHaveCount(0);
+    await expect(page.locator('#main-book-image')).toHaveCSS('filter', 'none');
+    const orderLink = page.getByRole('link', { name: 'Encomendar pelo WhatsApp' });
+    await expect(orderLink).toBeVisible();
+    const orderUrl = new URL((await orderLink.getAttribute('href')) ?? '');
+    expect(orderUrl.origin + orderUrl.pathname).toBe('https://wa.me/5575981885152');
+    expect(orderUrl.searchParams.get('text')).toContain('encomendar o livro "Era Uma Vez... Princesas"');
   });
 
   test('navega para /sobre e para página do livro /livro/[slug] com galeria interativa', async ({ page }) => {

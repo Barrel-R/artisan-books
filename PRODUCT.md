@@ -23,7 +23,7 @@ web
 
 ## Operating Context
 
-- **Vitrine pública** (`/`, `/livro/[slug]`, `/sobre`) conectada diretamente ao Supabase (sem dados mockados), com campo de busca, filtro por categoria, carrossel de fotos nos cards, selo de "Esgotado" quando sem estoque ou pausado e links diretos para encomenda e personalização no WhatsApp.
+- **Vitrine pública** (`/`, `/livro/[slug]`, `/sobre`) conectada diretamente ao Supabase (sem dados mockados), com busca, filtros por categoria e carrossel de fotos nos cards. Livros sem estoque exibem o selo "Sob encomenda". Livros pausados com estoque exibem o selo "Esgotado". A página de cada livro oferece atendimento pelo WhatsApp.
 - **Painel administrativo** (`/admin`, `/admin/livros/novo`, `/admin/livros/[id]`, `/admin/categorias`, `/admin/precos`, `/admin/lote`, `/admin/configuracoes`) com pesquisa de livros, controle rápido de estoque e disponibilidade, alteração de preços em massa, cadastro em lote a partir de templates e edição inline de categorias.
 - **Fechamento e entrega:** vendas, customizações e combinações de entrega (local, feiras ou envio) acontecem diretamente no atendimento via WhatsApp.
 
@@ -54,5 +54,5 @@ web
 
 - **Simplicidade para quem produz:** fluxos do `/admin` diretos, em linguagem clara e sem termos técnicos, com atalhos para tarefas repetitivas (estoque, preços em massa e criação em lote).
 - **Conversa antes do carrinho:** a vitrine apresenta cada livro com clareza (fotos reais, faixa etária, páginas, dimensões e prazo) e leva direto ao WhatsApp com mensagem contextualizada.
-- **Catálogo fiel ao estoque real:** exibir apenas livros reais do banco e refletir imediatamente na vitrine quando um modelo estiver pausado ou esgotado.
+- **Catálogo fiel ao estoque real:** exibir apenas livros reais do banco e oferecer encomenda quando o estoque de um modelo chegar a zero.
 - **Prova real e texto humano:** manter textos naturais em português brasileiro, apoiados somente nas fotos e fatos reais da marca.
